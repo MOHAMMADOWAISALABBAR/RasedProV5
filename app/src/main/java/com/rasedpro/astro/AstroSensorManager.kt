@@ -34,7 +34,8 @@ class AstroSensorManager(
             rollDeg: Double,
             declinationDeg: Double,
             source: String,
-            accuracy: Int
+            accuracy: Int,
+            magFieldUt: Double
         )
 
         fun onMotion(vibrationMs2: Double)
@@ -56,6 +57,7 @@ class AstroSensorManager(
 
     private var activeOrientationSource = "غير متوفر"
     private var magAccuracy = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
+    private var lastMagFieldUt = 0.0
 
     // Default reference (updated immediately by GPS or user manual input)
     private var refLat = 33.4586
@@ -107,10 +109,16 @@ class AstroSensorManager(
                 sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                     sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
                 }
-                sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
-                    sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
-                }
             }
+        }
+
+        // Always listen to magnetometer for field strength (µT) magnetic interference detection
+        sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
+            sensorManager.registerListener(
+                this,
+                it,
+                if (usingRotationVector) SensorManager.SENSOR_DELAY_NORMAL else SensorManager.SENSOR_DELAY_UI
+            )
         }
 
         val linearAccel = sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
@@ -119,13 +127,6 @@ class AstroSensorManager(
         } else {
             sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
                 sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
-            }
-        }
-
-        // Also listen to magnetometer accuracy changes if using rotation vector
-        if (usingRotationVector) {
-            sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)?.let {
-                sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
             }
         }
 
@@ -148,6 +149,7 @@ class AstroSensorManager(
 
     fun getDeclinationDeg(): Double = declinationDeg
     fun getMagAccuracy(): Int = magAccuracy
+    fun getMagFieldUt(): Double = lastMagFieldUt
 
     private fun recomputeDeclination() {
         declinationDeg = try {
@@ -170,7 +172,6 @@ class AstroSensorManager(
         if (!fine && !coarse) return
 
         try {
-            // Emit cached last known location immediately for fast Qibla & declination
             val bestLast = listOfNotNull(
                 if (fine) locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER) else null,
                 locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
@@ -227,7 +228,6 @@ class AstroSensorManager(
                         emitOrientationFromMatrix()
                     }
                 }
-                // Fallback vibration if TYPE_LINEAR_ACCELERATION isn't available
                 if (sensorManager.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION) == null) {
                     val alpha = 0.85f
                     if (!gravityInit) {
@@ -249,6 +249,10 @@ class AstroSensorManager(
                 System.arraycopy(event.values, 0, magValues, 0, 3)
                 hasMag = true
                 magAccuracy = event.accuracy
+                val mx = event.values[0].toDouble()
+                val my = event.values[1].toDouble()
+                val mz = event.values[2].toDouble()
+                lastMagFieldUt = sqrt(mx * mx + my * my + mz * mz)
                 if (!usingRotationVector && hasAccel) {
                     if (SensorManager.getRotationMatrix(rotMatrix, null, accelValues, magValues)) {
                         emitOrientationFromMatrix()
@@ -279,9 +283,6 @@ class AstroSensorManager(
         if (now - lastOrientEmitMs < 60L) return
         lastOrientEmitMs = now
 
-        // Android world frame: X = East, Y = Magnetic North, Z = Up
-        // Device frame: x = Right, y = Top, z = Out of screen (Back camera = [0, 0, -1])
-        // rotMatrix is row-major 3x3 transforming device vector -> world vector:
         val camX = -rotMatrix[2].toDouble()
         val camY = -rotMatrix[5].toDouble()
         val camZ = -rotMatrix[8].toDouble()
@@ -294,12 +295,11 @@ class AstroSensorManager(
         val camHoriz = hypot(camX, camY)
         val rawAzMag = when {
             camHoriz > 0.25 -> Math.toDegrees(atan2(camX, camY))
-            camZ < 0.0 -> Math.toDegrees(atan2(topX, topY))     // flat screen UP (Qibla mode)
-            else -> Math.toDegrees(atan2(-topX, -topY))          // flat screen DOWN (Zenith mode)
+            camZ < 0.0 -> Math.toDegrees(atan2(topX, topY))
+            else -> Math.toDegrees(atan2(-topX, -topY))
         }
         val azTrue = norm360(rawAzMag + declinationDeg)
 
-        // Roll for artificial horizon line (right edge tilt)
         val rightZ = rotMatrix[6].toDouble().coerceIn(-1.0, 1.0)
         val rollDeg = Math.toDegrees(asin(-rightZ))
 
@@ -327,7 +327,8 @@ class AstroSensorManager(
             rollDeg = smoothRoll,
             declinationDeg = declinationDeg,
             source = activeOrientationSource,
-            accuracy = magAccuracy
+            accuracy = magAccuracy,
+            magFieldUt = lastMagFieldUt
         )
     }
 

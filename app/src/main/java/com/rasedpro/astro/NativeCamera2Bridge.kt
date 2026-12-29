@@ -2,7 +2,16 @@ package com.rasedpro.astro
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
@@ -28,12 +37,37 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "5.0.0")
+            put("appVersion", "6.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
             put("magAccuracy", sensorManager.getMagAccuracy())
+            put("magFieldUt", sensorManager.getMagFieldUt())
         }.toString()
+    }
+
+    @JavascriptInterface
+    fun getBatteryInfoJson(): String {
+        return try {
+            val intent = activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val tempTenths = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+            JSONObject().apply {
+                put("pct", pct)
+                put("tempC", tempTenths / 10.0)
+                put("charging", charging)
+            }.toString()
+        } catch (_: Throwable) {
+            JSONObject().apply {
+                put("pct", -1)
+                put("tempC", 0.0)
+                put("charging", false)
+            }.toString()
+        }
     }
 
     @JavascriptInterface
@@ -44,16 +78,12 @@ class NativeCamera2Bridge(
 
     @JavascriptInterface
     fun requestAllPermissions() {
-        activity.runOnUiThread {
-            activity.requestAllAppPermissions()
-        }
+        activity.runOnUiThread { activity.requestAllAppPermissions() }
     }
 
     @JavascriptInterface
     fun startCamera(cameraId: String) {
-        activity.runOnUiThread {
-            activity.startNativeCamera(cameraId.ifBlank { null })
-        }
+        activity.runOnUiThread { activity.startNativeCamera(cameraId.ifBlank { null }) }
     }
 
     @JavascriptInterface
@@ -130,7 +160,6 @@ class NativeCamera2Bridge(
 
     @JavascriptInterface
     fun captureRawDng(filename: String) {
-        // Backward compatibility with the original V5 HTML call site
         val req = JSONObject().apply {
             put("format", "dng")
             put("filename", filename)
@@ -160,30 +189,22 @@ class NativeCamera2Bridge(
 
     @JavascriptInterface
     fun setNightRedBackground(enabled: Boolean) {
-        activity.runOnUiThread {
-            activity.setNightRedTheme(enabled)
-        }
+        activity.runOnUiThread { activity.setNightRedTheme(enabled) }
     }
 
     @JavascriptInterface
     fun setKeepScreenOn(enabled: Boolean) {
-        activity.runOnUiThread {
-            activity.setKeepScreenOn(enabled)
-        }
+        activity.runOnUiThread { activity.setKeepScreenOn(enabled) }
     }
 
     @JavascriptInterface
     fun setWakeLock(hold: Boolean) {
-        activity.runOnUiThread {
-            activity.setWakeLockHeld(hold)
-        }
+        activity.runOnUiThread { activity.setWakeLockHeld(hold) }
     }
 
     @JavascriptInterface
     fun requestGpsUpdate() {
-        activity.runOnUiThread {
-            activity.requestGpsOrPermission()
-        }
+        activity.runOnUiThread { activity.requestGpsOrPermission() }
     }
 
     @JavascriptInterface
@@ -198,8 +219,90 @@ class NativeCamera2Bridge(
     }
 
     @JavascriptInterface
+    fun setFocusPeaking(enabled: Boolean) {
+        cameraEngine.focusPeakingEnabled = enabled
+    }
+
+    @JavascriptInterface
+    fun setFramingBoost(enabled: Boolean) {
+        cameraEngine.setFramingBoost(enabled)
+    }
+
+    @JavascriptInterface
     fun setAnalysisEnabled(enabled: Boolean) {
         cameraEngine.analysisEnabled = enabled
+    }
+
+    @JavascriptInterface
+    fun vibrateShort(ms: Long) {
+        try {
+            val dur = ms.coerceIn(10L, 400L)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = activity.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vm.defaultVibrator.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                val v = activity.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                v.vibrate(VibrationEffect.createOneShot(dur, VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    @JavascriptInterface
+    fun playShutterBeep(kind: String) {
+        try {
+            val tone = when (kind) {
+                "start" -> ToneGenerator.TONE_PROP_BEEP
+                "done" -> ToneGenerator.TONE_PROP_ACK
+                "warn" -> ToneGenerator.TONE_PROP_NACK
+                else -> ToneGenerator.TONE_PROP_BEEP
+            }
+            val gen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 45)
+            gen.startTone(tone, 90)
+            Thread {
+                try {
+                    Thread.sleep(160L)
+                    gen.release()
+                } catch (_: Throwable) {
+                }
+            }.start()
+        } catch (_: Throwable) {
+        }
+    }
+
+    @JavascriptInterface
+    fun openMediaUri(uriString: String, mimeType: String): Boolean {
+        return try {
+            val uri = Uri.parse(uriString)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mimeType.ifBlank { "image/*" })
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun shareMediaUri(uriString: String, mimeType: String, title: String): Boolean {
+        return try {
+            val uri = Uri.parse(uriString)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType.ifBlank { "*/*" }
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(intent, title.ifBlank { "مشاركة الملف" }).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(chooser)
+            true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     @JavascriptInterface

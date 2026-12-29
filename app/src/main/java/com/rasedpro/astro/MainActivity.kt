@@ -149,16 +149,18 @@ class MainActivity : AppCompatActivity() {
                 rollDeg: Double,
                 declinationDeg: Double,
                 source: String,
-                accuracy: Int
+                accuracy: Int,
+                magFieldUt: Double
             ) {
-                val js = StringBuilder(160)
+                val js = StringBuilder(180)
                     .append("window.onNativeOrientation && window.onNativeOrientation(")
                     .append(azimuthTrueDeg).append(',')
                     .append(altitudeDeg).append(',')
                     .append(rollDeg).append(',')
                     .append(declinationDeg).append(',')
                     .append(JSONObject.quote(source)).append(',')
-                    .append(accuracy).append(");")
+                    .append(accuracy).append(',')
+                    .append(magFieldUt).append(");")
                     .toString()
                 evalJs(js)
             }
@@ -212,11 +214,17 @@ class MainActivity : AppCompatActivity() {
                     evalJs("window.onNativeCaptureComplete && window.onNativeCaptureComplete(${JSONObject.quote(resultJson)});")
                 }
 
-                override fun onHistogram(rBins: IntArray, gBins: IntArray, bBins: IntArray) {
+                override fun onHistogram(
+                    rBins: IntArray,
+                    gBins: IntArray,
+                    bBins: IntArray,
+                    medianLuma: Int,
+                    clipPct: Double
+                ) {
                     val rJson = JSONArray(rBins.toList()).toString()
                     val gJson = JSONArray(gBins.toList()).toString()
                     val bJson = JSONArray(bBins.toList()).toString()
-                    evalJs("window.onNativeHistogram && window.onNativeHistogram($rJson,$gJson,$bJson);")
+                    evalJs("window.onNativeHistogram && window.onNativeHistogram($rJson,$gJson,$bJson,$medianLuma,$clipPct);")
                 }
 
                 override fun onLoupeFrame(dataUrl: String, sharpness: Int) {
