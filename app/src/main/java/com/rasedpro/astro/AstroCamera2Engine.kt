@@ -42,6 +42,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.nio.ByteOrder
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicLong
@@ -109,7 +110,8 @@ class AstroCamera2Engine(
         val dec: String,
         val isRaw: Boolean,
         val isDual: Boolean,
-        val fallbackPreviewUrl: String
+        val fallbackPreviewUrl: String,
+        val virtualCount: Int = 1
     ) {
         val lock = Any()
         var rawDone = false
@@ -122,6 +124,14 @@ class AstroCamera2Engine(
         var actualFocusDiopter: Double = 0.0
         var previewDataUrl: String = fallbackPreviewUrl
         var completedEmitted = false
+        // Virtual Long Exposure RAW accumulator (super-pixel 2x2 RGB sum)
+        var vWidth: Int = 0
+        var vHeight: Int = 0
+        var vDoneCount: Int = 0
+        var vTotalExpNs: Long = 0L
+        var vRSum: IntArray? = null
+        var vGSum: IntArray? = null
+        var vBSum: IntArray? = null
     }
 
     data class RawStats(
@@ -596,6 +606,7 @@ class AstroCamera2Engine(
             activeCapture = null
             activeRawTask = null
             clearPendingRaw()
+            task.vRSum = null; task.vGSum = null; task.vBSum = null
             try {
                 captureSession?.abortCaptures()
             } catch (_: Throwable) {
@@ -616,6 +627,7 @@ class AstroCamera2Engine(
         filename: String,
         frameType: String,
         overrideParams: Params,
+        virtualBurstCount: Int = 1,
         az: Double,
         alt: Double,
         roll: Double,
@@ -623,6 +635,7 @@ class AstroCamera2Engine(
         dec: String
     ) {
         params = overrideParams
+        val vCount = virtualBurstCount.coerceIn(1, 60)
         mainHandler.post {
             var previewUrl = ""
             if (textureView.isAvailable) {
@@ -637,7 +650,7 @@ class AstroCamera2Engine(
                 }
             }
             cameraHandler?.post {
-                submitStillCapture(format, filename, frameType, overrideParams, az, alt, roll, ra, dec, previewUrl)
+                submitStillCapture(format, filename, frameType, overrideParams, vCount, az, alt, roll, ra, dec, previewUrl)
             }
         }
     }
@@ -647,6 +660,7 @@ class AstroCamera2Engine(
         filename: String,
         frameType: String,
         overrideParams: Params,
+        virtualBurstCount: Int,
         az: Double,
         alt: Double,
         roll: Double,
@@ -671,11 +685,13 @@ class AstroCamera2Engine(
         }
 
         val reqFmt = format.lowercase()
-        val wantsDual = reqFmt == "raw+jpeg"
-        val wantsDng = reqFmt == "dng" || wantsDual
-        val useRaw = wantsDng && supportsRaw && rawReader != null
+        val isVirtual = virtualBurstCount > 1 && supportsRaw && rawReader != null
+        val wantsDual = !isVirtual && reqFmt == "raw+jpeg"
+        val wantsDng = !isVirtual && (reqFmt == "dng" || wantsDual)
+        val useRaw = isVirtual || (wantsDng && supportsRaw && rawReader != null)
         val useDual = wantsDual && useRaw
         val effectiveFormat = when {
+            isVirtual -> "tiff16"
             useDual -> "raw+jpeg"
             wantsDng && !useRaw -> "tiff"
             else -> reqFmt
@@ -683,6 +699,7 @@ class AstroCamera2Engine(
 
         val baseNoExt = filename.replace(Regex("\\.[^.]+$"), "")
         val mainFilename = when (effectiveFormat) {
+            "tiff16" -> "${baseNoExt}_VS${virtualBurstCount}x.tiff"
             "raw+jpeg", "dng" -> "$baseNoExt.dng"
             "tiff" -> "$baseNoExt.tiff"
             "png" -> "$baseNoExt.png"
@@ -713,7 +730,8 @@ class AstroCamera2Engine(
             dec = dec,
             isRaw = useRaw,
             isDual = useDual,
-            fallbackPreviewUrl = fallbackPreviewUrl
+            fallbackPreviewUrl = fallbackPreviewUrl,
+            virtualCount = if (isVirtual) virtualBurstCount else 1
         )
 
         activeCapture = task
@@ -725,54 +743,58 @@ class AstroCamera2Engine(
         startCaptureTimers(task)
 
         try {
-            val request = buildStillRequest(device, task)
-            if (clampedExpNs >= 500_000_000L) {
-                try {
-                    session.stopRepeating()
-                } catch (_: Throwable) {
-                }
+            if (isVirtual || clampedExpNs >= 500_000_000L) {
+                try { session.stopRepeating() } catch (_: Throwable) {}
                 isPreviewStreaming = false
             }
-            session.capture(
-                request,
-                object : CameraCaptureSession.CaptureCallback() {
-                    override fun onCaptureStarted(s: CameraCaptureSession, r: CaptureRequest, timestamp: Long, frameNumber: Long) {
-                        mainHandler.post {
-                            callback.onCaptureProgress(0.0, clampedExpNs / 1_000_000_000.0, if (useDual) "فتح الغالق (DNG+JPEG)" else "فتح الغالق")
-                        }
-                    }
-
-                    override fun onCaptureCompleted(s: CameraCaptureSession, r: CaptureRequest, result: TotalCaptureResult) {
-                        result.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.let { lastColorTransform = it }
-                        task.actualExpSec = (result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: task.clampedExpNs) / 1_000_000_000.0
-                        task.actualIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
-                        task.actualFocusDiopter = (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble()
-
-                        if (task.isRaw) {
-                            val ts = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: -1L
-                            synchronized(rawPairLock) { pendingRawResults[ts] = result }
-                            tryPairAndSaveRaw(ts)
-                        } else {
-                            lastStillResult = result
-                        }
-                        if (isOpenRequested && activeCapture?.id == task.id && clampedExpNs >= 500_000_000L) {
-                            mainHandler.post {
-                                callback.onCaptureProgress(clampedExpNs / 1_000_000_000.0, clampedExpNs / 1_000_000_000.0, "معالجة وحفظ...")
-                            }
-                        }
-                    }
-
-                    override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, failure: CaptureFailure) {
-                        if (activeCapture?.id == task.id) {
-                            finishCaptureWithError(task, "فشل الالتقاط في Camera2 (رمز ${failure.reason})")
-                        }
-                    }
-                },
-                cameraHandler
-            )
+            submitSingleRawOrStill(device, session, task)
         } catch (t: Throwable) {
             finishCaptureWithError(task, "خطأ Camera2: ${t.message ?: t::class.java.simpleName}")
         }
+    }
+
+    private fun submitSingleRawOrStill(device: CameraDevice, session: CameraCaptureSession, task: CaptureTask) {
+        val request = buildStillRequest(device, task)
+        session.capture(
+            request,
+            object : CameraCaptureSession.CaptureCallback() {
+                override fun onCaptureStarted(s: CameraCaptureSession, r: CaptureRequest, timestamp: Long, frameNumber: Long) {
+                    if (task.virtualCount == 1) {
+                        mainHandler.post {
+                            callback.onCaptureProgress(0.0, task.clampedExpNs / 1_000_000_000.0, if (task.isDual) "فتح الغالق (DNG+JPEG)" else "فتح الغالق")
+                        }
+                    }
+                }
+
+                override fun onCaptureCompleted(s: CameraCaptureSession, r: CaptureRequest, result: TotalCaptureResult) {
+                    result.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.let { lastColorTransform = it }
+                    val subExpNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: task.clampedExpNs
+                    task.actualExpSec = subExpNs / 1_000_000_000.0
+                    task.actualIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
+                    task.actualFocusDiopter = (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble()
+
+                    if (task.isRaw) {
+                        val ts = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: -1L
+                        synchronized(rawPairLock) { pendingRawResults[ts] = result }
+                        tryPairAndSaveRaw(ts)
+                    } else {
+                        lastStillResult = result
+                    }
+                    if (task.virtualCount == 1 && isOpenRequested && activeCapture?.id == task.id && task.clampedExpNs >= 500_000_000L) {
+                        mainHandler.post {
+                            callback.onCaptureProgress(task.clampedExpNs / 1_000_000_000.0, task.clampedExpNs / 1_000_000_000.0, "معالجة وحفظ...")
+                        }
+                    }
+                }
+
+                override fun onCaptureFailed(s: CameraCaptureSession, r: CaptureRequest, failure: CaptureFailure) {
+                    if (activeCapture?.id == task.id) {
+                        finishCaptureWithError(task, "فشل الالتقاط في Camera2 (رمز ${failure.reason})")
+                    }
+                }
+            },
+            cameraHandler
+        )
     }
 
     private fun chooseCameraId(requestedId: String?): String? {
@@ -1246,8 +1268,230 @@ class AstroCamera2Engine(
             finishCaptureWithError(task, "تعذر قراءة خصائص المستشعر.")
             return
         }
+        if (task.virtualCount > 1) {
+            accumulateVirtualSubFrame(task, img, result)
+            return
+        }
         restartPreviewAfterCapture()
         saveHandler?.post { saveRawDng(task, chars, img, result) }
+    }
+
+    private fun accumulateVirtualSubFrame(task: CaptureTask, image: Image, result: TotalCaptureResult) {
+        try {
+            val w = image.width
+            val h = image.height
+            val vw = w / 2
+            val vh = h / 2
+            val nPix = vw * vh
+            if (task.vRSum == null) {
+                task.vWidth = vw
+                task.vHeight = vh
+                task.vRSum = IntArray(nPix)
+                task.vGSum = IntArray(nPix)
+                task.vBSum = IntArray(nPix)
+            }
+            val rSum = task.vRSum!!
+            val gSum = task.vGSum!!
+            val bSum = task.vBSum!!
+
+            val plane = image.planes[0]
+            val buf = plane.buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+            val rowStride = plane.rowStride
+            val pixelStride = max(2, plane.pixelStride)
+            val bufLimit = buf.limit()
+            val bl = blackLevelAvg
+
+            fun sampleAt(sx: Int, sy: Int): Int {
+                val pos = sy * rowStride + sx * pixelStride
+                if (pos < 0 || pos + 1 >= bufLimit) return 0
+                return ((buf.getShort(pos).toInt() and 0xFFFF) - bl).coerceAtLeast(0)
+            }
+
+            for (y in 0 until vh) {
+                val sy = y * 2
+                val rowBase = y * vw
+                for (x in 0 until vw) {
+                    val sx = x * 2
+                    val p00 = sampleAt(sx, sy)
+                    val p10 = sampleAt(sx + 1, sy)
+                    val p01 = sampleAt(sx, sy + 1)
+                    val p11 = sampleAt(sx + 1, sy + 1)
+                    val idx = rowBase + x
+                    when (cfaPattern) {
+                        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_BGGR -> {
+                            bSum[idx] += p00; gSum[idx] += (p10 + p01) / 2; rSum[idx] += p11
+                        }
+                        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GRBG -> {
+                            gSum[idx] += (p00 + p11) / 2; rSum[idx] += p10; bSum[idx] += p01
+                        }
+                        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GBRG -> {
+                            gSum[idx] += (p00 + p11) / 2; bSum[idx] += p10; rSum[idx] += p01
+                        }
+                        else -> {
+                            rSum[idx] += p00; gSum[idx] += (p10 + p01) / 2; bSum[idx] += p11
+                        }
+                    }
+                }
+            }
+
+            val subExpNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: task.clampedExpNs
+            task.vTotalExpNs += subExpNs
+            task.vDoneCount++
+            task.actualExpSec = task.vTotalExpNs / 1_000_000_000.0
+            task.actualIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
+            task.actualFocusDiopter = (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble()
+        } catch (t: Throwable) {
+            try { image.close() } catch (_: Throwable) {}
+            finishCaptureWithError(task, "خطأ دمج التعريض الافتراضي: ${t.message}")
+            return
+        } finally {
+            try { image.close() } catch (_: Throwable) {}
+        }
+
+        if (activeCapture?.id != task.id) return
+
+        val totalTargetSec = (task.clampedExpNs * task.virtualCount) / 1_000_000_000.0
+        val elapsedSec = task.vTotalExpNs / 1_000_000_000.0
+        mainHandler.post {
+            callback.onCaptureProgress(
+                elapsedSec,
+                totalTargetSec,
+                "دمج خام ${task.vDoneCount}/${task.virtualCount}"
+            )
+        }
+
+        if (task.vDoneCount < task.virtualCount) {
+            val device = cameraDevice
+            val session = captureSession
+            if (device == null || session == null) {
+                finishCaptureWithError(task, "انقطع اتصال الكاميرا أثناء الدمج.")
+                return
+            }
+            synchronized(rawPairLock) { activeRawTask = task }
+            try {
+                submitSingleRawOrStill(device, session, task)
+            } catch (t: Throwable) {
+                finishCaptureWithError(task, "خطأ إرسال اللقطة الفرعية: ${t.message}")
+            }
+        } else {
+            restartPreviewAfterCapture()
+            saveHandler?.post { saveVirtualTiff16(task) }
+        }
+    }
+
+    private fun saveVirtualTiff16(task: CaptureTask) {
+        val rSum = task.vRSum
+        val gSum = task.vGSum
+        val bSum = task.vBSum
+        val vw = task.vWidth
+        val vh = task.vHeight
+        if (rSum == null || gSum == null || bSum == null || vw <= 0 || vh <= 0) {
+            finishCaptureWithError(task, "لا توجد بيانات مجمّعة للحفظ.")
+            return
+        }
+        try {
+            // Additive photon sum scaled into 16-bit full range (exact long-exposure brightness equivalent)
+            val span = max(255.0, (whiteLevel - blackLevelAvg).toDouble())
+            val scaleFactor = 65535.0 / span
+
+            // Apply optional subtle white balance gains on non-bypass mode
+            val nPix = vw * vh
+            val wbGain = if (!task.params.rawBypass && task.params.wbMode == "MANUAL") {
+                kelvinToRggb(task.params.wbKelvin, task.params.rGain, task.params.gGain, task.params.bGain)
+            } else null
+            val rMul = wbGain?.red?.toDouble() ?: 1.0
+            val gMul = wbGain?.greenEven?.toDouble() ?: 1.0
+            val bMul = wbGain?.blue?.toDouble() ?: 1.0
+            if (wbGain != null) {
+                for (i in 0 until nPix) {
+                    rSum[i] = (rSum[i] * rMul).toInt()
+                    gSum[i] = (gSum[i] * gMul).toInt()
+                    bSum[i] = (bSum[i] * bMul).toInt()
+                }
+            }
+
+            // Compute exact stats & auto-stretched upright preview
+            var minV = Int.MAX_VALUE; var maxV = 0; var clip = 0; var cnt = 0
+            val bins = IntArray(256)
+            val maxScaled = 65535.0
+            val step = max(1, nPix / 12000)
+            var i = 0
+            while (i < nPix) {
+                val g = (gSum[i] * scaleFactor).toInt().coerceIn(0, 65535)
+                if (g < minV) minV = g
+                if (g > maxV) maxV = g
+                if (g >= 64200) clip++
+                bins[((g * 255) / 65535).coerceIn(0, 255)]++
+                cnt++; i += step
+            }
+            var acc = 0; var medBin = 0; val half = cnt / 2
+            for (b in 0..255) { acc += bins[b]; if (acc >= half) { medBin = b; break } }
+            val stats = RawStats(minV, maxV, (medBin * 65535) / 255, (clip * 100.0) / max(1, cnt), 0.0)
+
+            // Build 320px preview rotated upright
+            val tw = 320; val th = max(16, (320 * vh) / vw)
+            val prevR = FloatArray(tw * th); val prevG = FloatArray(tw * th); val prevB = FloatArray(tw * th)
+            val lBins = IntArray(256)
+            for (py in 0 until th) {
+                val sy = (py * vh) / th
+                for (px in 0 until tw) {
+                    val sx = (px * vw) / tw
+                    val si = sy * vw + sx
+                    val di = py * tw + px
+                    val rv = (rSum[si] * scaleFactor).coerceIn(0.0, maxScaled).toFloat()
+                    val gv = (gSum[si] * scaleFactor).coerceIn(0.0, maxScaled).toFloat()
+                    val bv = (bSum[si] * scaleFactor).coerceIn(0.0, maxScaled).toFloat()
+                    prevR[di] = rv; prevG[di] = gv; prevB[di] = bv
+                    val lum = (0.3f * rv + 0.59f * gv + 0.11f * bv)
+                    lBins[((lum * 255f) / 65535f).toInt().coerceIn(0, 255)]++
+                }
+            }
+            var lAcc = 0; var loBin = 0; var hiBin = 255
+            val loT = (tw * th * 0.02).toInt(); val hiT = (tw * th * 0.996).toInt()
+            for (b in 0..255) { lAcc += lBins[b]; if (lAcc <= loT) loBin = b; if (lAcc <= hiT) hiBin = b }
+            val loV = (loBin / 255f) * 65535f; val hiV = max(loV + 120f, (hiBin / 255f) * 65535f)
+            val inv = 1f / (hiV - loV)
+            val pxArr = IntArray(tw * th)
+            for (k in pxArr.indices) {
+                val rn = ((prevR[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
+                val gn = ((prevG[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
+                val bn = ((prevB[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
+                pxArr[k] = Color.rgb((rn * 255f).toInt(), (gn * 255f).toInt(), (bn * 255f).toInt())
+            }
+            val rawBmp = Bitmap.createBitmap(pxArr, tw, th, Bitmap.Config.ARGB_8888)
+            val rotated = if (sensorOrientation != 0) {
+                Bitmap.createBitmap(rawBmp, 0, 0, tw, th, Matrix().apply { postRotate(sensorOrientation.toFloat()) }, true)
+            } else rawBmp
+            val prevUrl = makeCompactPreviewDataUrl(rotated, 360)
+            if (rotated !== rawBmp) rawBmp.recycle()
+            rotated.recycle()
+
+            val honestName = task.filename.replace(
+                Regex("_VS\\d+x\\.tiff$"),
+                "_VS${task.virtualCount}x_${String.format(Locale.US, "%.1f", task.actualExpSec)}s.tiff"
+            )
+            val saved = AstroStorageHelper.saveStreamToMediaStore(
+                context = context,
+                filename = honestName,
+                mimeType = "image/tiff",
+                subfolder = task.frameType,
+                preferDownloads = false
+            ) { out ->
+                AstroStorageHelper.writeTiff48FromRgb16(rSum, gSum, bSum, vw, vh, scaleFactor, out)
+            }
+
+            synchronized(task.lock) {
+                task.rawDone = true
+                task.rawSaved = saved
+                task.rawStats = stats
+                task.previewDataUrl = prevUrl
+            }
+            maybeCompleteTask(task)
+        } catch (t: Throwable) {
+            finishCaptureWithError(task, "فشل حفظ TIFF 16-bit المدموج: ${t.message}")
+        } finally {
+            task.vRSum = null; task.vGSum = null; task.vBSum = null
+        }
     }
 
     private fun computeRawStats(image: Image): RawStats? {
@@ -1261,7 +1505,8 @@ class AstroCamera2Engine(
             val wl = max(255, whiteLevel)
             val clipThreshold = (wl * 0.98).toInt()
             val bl = blackLevelAvg
-            val bins = IntArray(256)
+            val exactHist = wl <= 16384
+            val bins = IntArray(if (exactHist) wl + 1 else 256)
             var minV = Int.MAX_VALUE; var maxV = 0; var clipped = 0; var black = 0; var count = 0
             var i = 0
             while (i < totalShorts) {
@@ -1272,14 +1517,15 @@ class AstroCamera2Engine(
                 if (v > maxV) maxV = v
                 if (v >= clipThreshold) clipped++
                 if (v <= bl) black++
-                bins[((v * 255) / wl).coerceIn(0, 255)]++
+                if (exactHist) bins[v.coerceIn(0, wl)]++ else bins[((v * 255) / wl).coerceIn(0, 255)]++
                 count++
                 i += step
             }
             if (count == 0) return null
             val half = count / 2; var acc = 0; var medBin = 0
-            for (b in 0..255) { acc += bins[b]; if (acc >= half) { medBin = b; break } }
-            RawStats(minV, maxV, (medBin * wl) / 255, (clipped * 100.0) / count, (black * 100.0) / count)
+            for (b in bins.indices) { acc += bins[b]; if (acc >= half) { medBin = b; break } }
+            val medVal = if (exactHist) medBin else (medBin * wl) / 255
+            RawStats(minV, maxV, medVal, (clipped * 100.0) / count, (black * 100.0) / count)
         } catch (_: Throwable) {
             null
         }
@@ -1530,12 +1776,13 @@ class AstroCamera2Engine(
             val stats = task.rawStats
             val obj = JSONObject().apply {
                 put("success", ok)
-                put("filename", task.filename)
+                put("filename", primary?.displayPath?.substringAfterLast('/') ?: task.filename)
                 put("secondaryFilename", secondary?.let { task.secondaryFilename } ?: "")
                 put("path", primary?.displayPath ?: secondary?.displayPath ?: "")
                 put("uri", primary?.uriString ?: secondary?.uriString ?: "")
                 put("secondaryUri", secondary?.uriString ?: "")
                 put("format", task.format.uppercase())
+                put("virtualBurstCount", task.virtualCount)
                 put("bytes", totalBytes)
                 put("actualExposureSec", task.actualExpSec)
                 put("requestedExposureSec", task.requestedExpNs / 1_000_000_000.0)
@@ -1618,11 +1865,13 @@ class AstroCamera2Engine(
         val ticker = object : Runnable {
             override fun run() {
                 if (activeCapture?.id != task.id) return
-                val elapsed = (SystemClock.elapsedRealtime() - captureStartMs) / 1000.0
-                if (elapsed <= totalSec + 0.5) {
-                    callback.onCaptureProgress(min(elapsed, totalSec), totalSec, if (task.isDual) "الغالق مفتوح (DNG+JPEG)" else "الغالق مفتوح")
-                } else {
-                    callback.onCaptureProgress(totalSec, totalSec, "معالجة RAW/حفظ البيانات...")
+                if (task.virtualCount == 1) {
+                    val elapsed = (SystemClock.elapsedRealtime() - captureStartMs) / 1000.0
+                    if (elapsed <= totalSec + 0.5) {
+                        callback.onCaptureProgress(min(elapsed, totalSec), totalSec, if (task.isDual) "الغالق مفتوح (DNG+JPEG)" else "الغالق مفتوح")
+                    } else {
+                        callback.onCaptureProgress(totalSec, totalSec, "معالجة RAW/حفظ البيانات...")
+                    }
                 }
                 mainHandler.postDelayed(this, 250L)
             }
@@ -1630,7 +1879,7 @@ class AstroCamera2Engine(
         captureTickerRunnable = ticker
         mainHandler.postDelayed(ticker, 150L)
 
-        val timeoutMs = (task.clampedExpNs / 1_000_000L) + 35_000L
+        val timeoutMs = task.virtualCount * ((task.clampedExpNs / 1_000_000L) + 2500L) + 35_000L
         val watchdog = Runnable {
             if (activeCapture?.id == task.id) finishCaptureWithError(task, "انتهت مهلة انتظار استجابة المستشعر.")
         }

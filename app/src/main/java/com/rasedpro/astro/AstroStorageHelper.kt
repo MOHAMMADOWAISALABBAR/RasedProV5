@@ -226,6 +226,83 @@ object AstroStorageHelper {
         }
     }
 
+    /**
+     * Streams a valid little-endian uncompressed 48-bit (16-bit per channel) linear RGB TIFF
+     * row-by-row for Virtual Long Exposure RAW accumulation. Opens natively in Sequator, DSS, Siril, Photoshop.
+     */
+    fun writeTiff48FromRgb16(
+        rArr: IntArray,
+        gArr: IntArray,
+        bArr: IntArray,
+        width: Int,
+        height: Int,
+        scaleFactor: Double,
+        out: OutputStream
+    ) {
+        val pixelBytes = width.toLong() * height.toLong() * 6L
+        require(pixelBytes <= 0xFFFFFF00L) { "TIFF image exceeds 4 GB classic TIFF limit" }
+
+        val numEntries = 11
+        val ifdOffset = 8
+        val ifdSize = 2 + numEntries * 12 + 4
+        val bpsOffset = ifdOffset + ifdSize
+        val pixelOffset = bpsOffset + 6
+
+        val header = ByteBuffer.allocate(pixelOffset).order(ByteOrder.LITTLE_ENDIAN)
+        header.put(0x49.toByte())
+        header.put(0x49.toByte())
+        header.putShort(42.toShort())
+        header.putInt(ifdOffset)
+        header.putShort(numEntries.toShort())
+
+        fun addTag(tag: Int, type: Int, count: Int, value: Int) {
+            header.putShort(tag.toShort())
+            header.putShort(type.toShort())
+            header.putInt(count)
+            if (type == 3 && count == 1) {
+                header.putShort(value.toShort())
+                header.putShort(0)
+            } else {
+                header.putInt(value)
+            }
+        }
+
+        addTag(256, 4, 1, width)                // ImageWidth
+        addTag(257, 4, 1, height)               // ImageLength
+        addTag(258, 3, 3, bpsOffset)            // BitsPerSample (16,16,16)
+        addTag(259, 3, 1, 1)                    // Compression = None
+        addTag(262, 3, 1, 2)                    // PhotometricInterpretation = RGB
+        addTag(273, 4, 1, pixelOffset)          // StripOffsets
+        addTag(277, 3, 1, 3)                    // SamplesPerPixel = 3
+        addTag(278, 4, 1, height)               // RowsPerStrip
+        addTag(279, 4, 1, pixelBytes.toInt())   // StripByteCounts
+        addTag(284, 3, 1, 1)                    // PlanarConfiguration = Chunky
+        addTag(296, 3, 1, 1)                    // ResolutionUnit = None
+        header.putInt(0)                        // Next IFD = 0
+
+        header.putShort(16)
+        header.putShort(16)
+        header.putShort(16)
+        out.write(header.array())
+
+        val rowBytes = ByteArray(width * 6)
+        val rowBuf = ByteBuffer.wrap(rowBytes).order(ByteOrder.LITTLE_ENDIAN)
+        for (y in 0 until height) {
+            rowBuf.clear()
+            val rowOff = y * width
+            for (x in 0 until width) {
+                val idx = rowOff + x
+                val rv = (rArr[idx] * scaleFactor).toInt().coerceIn(0, 65535)
+                val gv = (gArr[idx] * scaleFactor).toInt().coerceIn(0, 65535)
+                val bv = (bArr[idx] * scaleFactor).toInt().coerceIn(0, 65535)
+                rowBuf.putShort(rv.toShort())
+                rowBuf.putShort(gv.toShort())
+                rowBuf.putShort(bv.toShort())
+            }
+            out.write(rowBytes)
+        }
+    }
+
     fun applyRgbGainsRowByRow(source: Bitmap, rGain: Float, gGain: Float, bGain: Float): Bitmap {
         val w = source.width
         val h = source.height

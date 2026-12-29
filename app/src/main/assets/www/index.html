@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>راصد برو V8 - AstroCapture & Weather Pro</title>
+<title>راصد برو V9 - AstroCapture Vivo Fix</title>
 <style>
 :root{
   --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
@@ -269,7 +269,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <header class="app-header" id="appHeader">
   <div class="brand">
     <span>🌌 راصد برو</span>
-    <span class="badge" id="appModeBadge">V8 • Astro Weather</span>
+    <span class="badge" id="appModeBadge">V9 • Vivo Fix</span>
   </div>
   <div class="header-actions">
     <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
@@ -357,6 +357,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <label style="font-size:11px;color:var(--muted);">اختيار العدسة (Camera2 ID):</label>
           <select id="lensSelect"></select>
         </div>
+        <div class="note warn" id="astroGuardBanner" style="display:none;font-weight:600;border-right-color:var(--err);color:#fecaca;background:#2a0b0e;"></div>
         <div class="note" id="camDiagBanner" style="display:none;"></div>
       </div>
 
@@ -366,6 +367,9 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <span>⚙️ التحكم الاحترافي بالكاميرا (Pro)</span>
           <span class="badge" id="hwCapBadge">العتاد: جاري القراءة...</span>
         </div>
+        <button class="btn btn-qibla btn-full" id="btnVivoPreset" style="margin-bottom:8px;">
+          🚀 ضبط مثالي تلقائي لـ Vivo V23e (∞ + ISO 3200 + Virtual 8s)
+        </button>
 
         <div class="control-row">
           <div class="control-head">
@@ -586,6 +590,18 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <div>
             <label style="font-size:11px;color:var(--muted);">تأخير البداية (ث):</label>
             <input type="number" id="inpDelay" min="0" max="30" value="3">
+          </div>
+        </div>
+        <div class="control-row" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:7px;margin-bottom:8px;">
+          <label style="font-size:11.5px;color:var(--gold);font-weight:700;">🌟 تعريض طويل افتراضي (Virtual Shutter — لتجاوز قيد Vivo 0.40s):</label>
+          <select id="selVirtualBurst" style="margin-top:4px;">
+            <option value="1">إيقاف (إطارات RAW DNG فردية بالحد الأقصى للعتاد)</option>
+            <option value="10">×10 إطارات خام ← TIFF 16-bit (≈ 4 ثوانٍ حقيقية)</option>
+            <option value="20" selected>×20 إطار خام ← TIFF 16-bit (≈ 8 ثوانٍ حقيقية • موصى به!)</option>
+            <option value="38">×38 إطار خام ← TIFF 16-bit (≈ 15 ثانية حقيقية)</option>
+          </select>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45;">
+            يجمع N إطار <b>RAW_SENSOR</b> متتالي بجمع خطّي للضوء داخل ملف <b>48-bit (16-bit/ch) TIFF</b> متوافق مع Sequator وDSS وSiril. <b>مهم:</b> ثبّت الهاتف جيداً واضبط التركيز على <b>∞ (0.00D)</b>!
           </div>
         </div>
         <div class="grid-2" style="margin-bottom:6px;">
@@ -1179,6 +1195,7 @@ function loadPrefs(){
     if(typeof saved.oisOff === 'boolean'){ state.oisOff = saved.oisOff; $('chkOisOff').checked = saved.oisOff; }
     if(saved.bracket) $('selBracket').value = saved.bracket;
     if(saved.bracketStep) $('selBracketStep').value = saved.bracketStep;
+    if(saved.virtualBurst) $('selVirtualBurst').value = saved.virtualBurst;
     if(typeof saved.skyFov === 'boolean') state.skyFov = saved.skyFov;
     if(typeof saved.skyGrid === 'boolean') state.skyGrid = saved.skyGrid;
     if(typeof saved.skyDso === 'boolean') state.skyDso = saved.skyDso;
@@ -1210,6 +1227,7 @@ function savePrefs(){
       oisOff: state.oisOff,
       bracket: $('selBracket').value,
       bracketStep: $('selBracketStep').value,
+      virtualBurst: $('selVirtualBurst').value,
       skyFov: state.skyFov,
       skyGrid: state.skyGrid,
       skyDso: state.skyDso,
@@ -1261,16 +1279,18 @@ function fmtDuration(sec){
 function updateSessionEta(){
   const count = Math.max(1, parseInt($('inpCount').value) || 1);
   const brCount = Math.max(1, parseInt($('selBracket').value) || 1);
+  const vCount = Math.max(1, parseInt($('selVirtualBurst').value) || 1);
   const interval = Math.max(0, parseInt($('inpInterval').value) || 0);
   const delay = Math.max(0, parseInt($('inpDelay').value) || 0);
   const sh = getEffectiveShutter().sec;
   const maxHw = state.nativeCamInfo?.maxExpSec || 60;
   const realSh = isNativeApk && state.nativeCamInfo ? Math.min(sh, maxHw) : sh;
-  const perStep = realSh * brCount + 1.2 * brCount;
+  const perStep = realSh * vCount * brCount + 1.5 * brCount + (vCount > 1 ? vCount * 0.18 : 0);
   const totalSec = delay + count * perStep + Math.max(0, count - 1) * interval;
   const remShots = state.seqRunning ? Math.max(0, state.seqTotal - state.seqDone) : count;
   const remSec = state.seqRunning ? remShots * (perStep + interval) : totalSec;
-  $('seqEtaLbl').textContent = `الإجمالي: ${count*brCount} إطار (${fmtDuration(totalSec)}) | المتبقي: ${fmtDuration(remSec)} | الجلسة: ${state.sessionId}`;
+  const vTxt = vCount > 1 ? ` ×${vCount} Virtual` : '';
+  $('seqEtaLbl').textContent = `الإجمالي: ${count*brCount} إطار${vTxt} (${fmtDuration(totalSec)}) | المتبقي: ${fmtDuration(remSec)} | الجلسة: ${state.sessionId}`;
 }
 
 /* ==================== DPR CANVAS HELPER ==================== */
@@ -1724,21 +1744,51 @@ window.onNativeLocation = function(lat, lon, altM, accM, provider){
   updateQiblaUI(); updateMoonUI();
 };
 
+function updateAstroGuard(){
+  const banner = $('astroGuardBanner');
+  if(!banner) return;
+  const warnings = [];
+  const fType = $('selFrameType').value;
+  if(fType === 'LIGHT' && state.lastLiveDiopter > 0.5){
+    const cm = Math.round(100 / state.lastLiveDiopter);
+    warnings.push(`🚨 <b>تحذير حرج — التركيز خاطئ!</b> العدسة مركّزة على مسافة <b>${cm} سم (${state.lastLiveDiopter.toFixed(2)}D)</b> وليس اللانهاية! اضغط <b>∞ (100%)</b> الآن قبل التصوير!`);
+  }
+  const vCount = parseInt($('selVirtualBurst').value) || 1;
+  const maxHw = state.nativeCamInfo?.maxExpSec || 0;
+  const reqSec = getEffectiveShutter().sec;
+  if(isNativeApk && maxHw > 0 && vCount === 1 && reqSec > maxHw * 1.15){
+    warnings.push(`⚠️ <b>تقييد غالق Vivo:</b> المستشعر يسمح بـ <b>${maxHw.toFixed(2)}s</b> كحد أقصى لكل لقطة مفردة (وليس ${reqSec.toFixed(1)}s). فعّل <b>Virtual Shutter (×20)</b> لتجاوز هذا القيد، أو ارفع ISO إلى 3200!`);
+  }
+  if(warnings.length){
+    banner.style.display = 'block';
+    banner.innerHTML = warnings.join('<br>');
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
 window.onNativeFocusLocked = function(diopter, focusPct, locked, message){
   state.focus = Math.max(0, Math.min(100, Math.round(Number(focusPct) * 10) / 10));
   state.lastLiveDiopter = Number(diopter) || 0;
   $('rngFocus').value = state.focus;
   updateHudLabels();
-  showToast(message, !locked);
-  feedback(locked ? 'done' : 'warn', locked ? 35 : 80);
+  updateAstroGuard();
+  if(state.lastLiveDiopter > 0.5){
+    showToast(`🚨 انتبه! AF قفل على ${Math.round(100/state.lastLiveDiopter)} سم (${state.lastLiveDiopter.toFixed(2)}D). للتصوير الفلكي اضغط زر ∞ (100%)!`, true);
+    feedback('warn', 140);
+  } else {
+    showToast(message, !locked);
+    feedback(locked ? 'done' : 'warn', locked ? 35 : 80);
+  }
 };
 
 window.onNativeLiveTelemetry = function(expSec, iso, focusDiopter){
   state.lastLiveDiopter = Number(focusDiopter) || 0;
   const expLbl = expSec > 0 ? (expSec < 0.5 ? `1/${Math.round(1/expSec)}s` : `${expSec.toFixed(2)}s`) : '--';
-  const dLbl = focusDiopter < 0.05 ? '∞ (0.00D)' : `${focusDiopter.toFixed(2)}D`;
+  const dLbl = focusDiopter < 0.05 ? '∞ (0.00D)' : `${focusDiopter.toFixed(2)}D (${Math.round(100/Math.max(0.05,focusDiopter))}سم)`;
   const el = $('hudTelemetry');
-  if(el) el.textContent = `قراءة المستشعر الحقيقية: الغالق ${expLbl} | ISO ${iso} | التركيز ${dLbl}`;
+  if(el) el.textContent = `المستشعر الآن: الغالق ${expLbl} | ISO ${iso} | التركيز ${dLbl}`;
+  updateAstroGuard();
 };
 
 window.onAndroidBackPressed = function(){
@@ -1843,6 +1893,7 @@ function buildParamsObject(shutterOverrideSec){
 function applyCameraConstraints(){
   updateHudLabels();
   updateSessionEta();
+  updateAstroGuard();
   savePrefs();
   if(isNativeApk){ try{ bridge.setParams(JSON.stringify(buildParamsObject())); }catch(e){} return; }
   const v = $('camVideo');
@@ -2037,10 +2088,13 @@ async function captureOneExposure(isSequence, evOffset){
       showCamBanner('⚠️ اضغط "📷 تشغيل Camera2" أولاً.', 'warn');
       return { error: true };
     }
-    const baseExt = fmt === 'raw+jpeg' ? 'dng' : fmt;
-    const filename = `${state.sessionId}_${frameType}_${seqNum}${evTag}_ISO${state.iso}_${effSec.toFixed(effSec<1?3:1)}s_${ts}.${baseExt}`;
+    const vCount = parseInt($('selVirtualBurst').value) || 1;
+    const maxHw = state.nativeCamInfo?.maxExpSec || 60;
+    const honestSubSec = Math.min(effSec, maxHw);
+    const baseExt = vCount > 1 ? 'tiff' : (fmt === 'raw+jpeg' ? 'dng' : fmt);
+    const filename = `${state.sessionId}_${frameType}_${seqNum}${evTag}_ISO${state.iso}_${honestSubSec.toFixed(honestSubSec<1?2:1)}s_${ts}.${baseExt}`;
     const res = await captureNativeAsync(Object.assign({}, buildParamsObject(effSec), {
-      format: fmt, filename, frameType, az, alt: state.pitch, roll: state.roll, ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg)
+      format: fmt, virtualBurstCount: vCount, filename, frameType, az, alt: state.pitch, roll: state.roll, ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg)
     }));
     if(!res.success){
       if(res.cancelled) return { cancelled: true };
@@ -2949,7 +3003,7 @@ function renderDiagnostics(){
   let dev = null; if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
   const info = state.nativeCamInfo, items = [];
   if(isNativeApk){
-    items.push(['الإصدار والمحرك', 'راصد برو V8 • Camera2 Pro + طقس وغيوم ✓', 'tag-ok']);
+    items.push(['الإصدار والمحرك', 'راصد برو V9 • Vivo Astro Fix + Virtual Shutter ✓', 'tag-ok']);
     items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
     items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
     items.push(['البطارية والحرارة', state.batteryPct>=0 ? `${state.batteryPct}% • ${state.batteryTempC.toFixed(1)}°C` : '--', state.batteryTempC>=40?'tag-err':'tag-ok']);
@@ -3229,8 +3283,29 @@ $('selFrameType').addEventListener('change', e => {
   }
   applyCameraConstraints();
 });
-['selFormat','inpCount','inpInterval','inpDelay','chkBeep','chkVibrate','selBracket','selBracketStep'].forEach(id => {
-  $(id).addEventListener('change', () => { updateSessionEta(); savePrefs(); });
+$('btnVivoPreset').addEventListener('click', () => {
+  state.focus = 100; $('rngFocus').value = 100;
+  state.iso = Math.min(parseInt($('rngIso').max) || 6400, 3200); $('rngIso').value = state.iso;
+  state.wbMode = 'MANUAL'; $('selWbMode').value = 'MANUAL';
+  state.wb = 3800; $('rngWb').value = 3800;
+  state.nrMode = 'OFF'; $('selNrMode').value = 'OFF';
+  state.edgeMode = 'OFF'; $('selEdgeMode').value = 'OFF';
+  state.oisOff = true; $('chkOisOff').checked = true;
+  $('selVirtualBurst').value = '20';
+  $('inpInterval').value = 0;
+  $('inpCount').value = 15;
+  if(state.nativeCamInfo?.maxExpSec > 0){
+    state.customShutterSec = Number(state.nativeCamInfo.maxExpSec);
+    state.customShutterLabel = `MAX ${state.customShutterSec.toFixed(2)}s`;
+  }
+  document.querySelectorAll('#isoPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.iso) === state.iso));
+  document.querySelectorAll('#wbPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.wb) === 3800));
+  applyCameraConstraints();
+  showToast('🚀 تم تطبيق إعداد Vivo V23e المثالي: ∞ + ISO 3200 + 3800K + Virtual ×20 (≈8s/إطار)!');
+});
+
+['selFormat','inpCount','inpInterval','inpDelay','chkBeep','chkVibrate','selBracket','selBracketStep','selVirtualBurst'].forEach(id => {
+  $(id).addEventListener('change', () => { updateSessionEta(); updateAstroGuard(); savePrefs(); });
 });
 
 $('btnStartSeq').addEventListener('click', startSequence);
@@ -3296,7 +3371,7 @@ $('btnExportCsv').addEventListener('click', () => {
 });
 $('btnExportJson').addEventListener('click', () => {
   if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها.', true); return; }
-  saveTextFile(JSON.stringify({ app:'RasedProV8', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
+  saveTextFile(JSON.stringify({ app:'RasedProV9', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
 });
 
 /* ==================== INIT ==================== */
@@ -3317,7 +3392,7 @@ $('rngOffset').value = state.compassOffset;
 $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
 
 if(!isNativeApk){
-  $('appModeBadge').textContent = 'V8 • وضع المتصفح';
+  $('appModeBadge').textContent = 'V9 • وضع المتصفح';
   $('selFormat').value = 'tiff';
   $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
 } else {

@@ -39,7 +39,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "8.0.0")
+            put("appVersion", "9.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -136,6 +136,7 @@ class NativeCamera2Bridge(
                 filename = o.optString("filename", "LIGHT_${System.currentTimeMillis()}.dng"),
                 frameType = o.optString("frameType", "LIGHT"),
                 overrideParams = p,
+                virtualBurstCount = o.optInt("virtualBurstCount", 1),
                 az = o.optDouble("az", 0.0),
                 alt = o.optDouble("alt", 0.0),
                 roll = o.optDouble("roll", 0.0),
