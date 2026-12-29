@@ -230,6 +230,18 @@ class MainActivity : AppCompatActivity() {
                 override fun onLoupeFrame(dataUrl: String, sharpness: Int) {
                     evalJs("window.onNativeLoupeFrame && window.onNativeLoupeFrame(${JSONObject.quote(dataUrl)},$sharpness);")
                 }
+
+                override fun onFocusLocked(diopter: Double, focusPercent: Double, locked: Boolean, message: String) {
+                    evalJs(
+                        "window.onNativeFocusLocked && window.onNativeFocusLocked($diopter,$focusPercent,$locked,${
+                            JSONObject.quote(message)
+                        });"
+                    )
+                }
+
+                override fun onLiveTelemetry(expSec: Double, iso: Int, focusDiopter: Double) {
+                    evalJs("window.onNativeLiveTelemetry && window.onNativeLiveTelemetry($expSec,$iso,$focusDiopter);")
+                }
             }
         )
 

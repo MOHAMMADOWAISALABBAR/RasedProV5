@@ -37,7 +37,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "6.0.0")
+            put("appVersion", "7.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -94,24 +94,32 @@ class NativeCamera2Bridge(
         }
     }
 
+    private fun parseParams(o: JSONObject): AstroCamera2Engine.Params {
+        return AstroCamera2Engine.Params(
+            shutterSec = o.optDouble("shutterSec", 15.0),
+            iso = o.optInt("iso", 1600),
+            focusPercent = o.optDouble("focus", 100.0).toFloat(),
+            ev = o.optDouble("ev", 0.0).toFloat(),
+            wbKelvin = o.optInt("wbKelvin", 4200),
+            wbMode = o.optString("wbMode", "MANUAL"),
+            awbLock = o.optBoolean("awbLock", false),
+            aeLock = o.optBoolean("aeLock", false),
+            nrMode = o.optString("nrMode", "OFF"),
+            edgeMode = o.optString("edgeMode", "OFF"),
+            oisOff = o.optBoolean("oisOff", true),
+            zoom = o.optDouble("zoom", 1.0).toFloat(),
+            rGain = o.optDouble("rGain", 1.0).toFloat(),
+            gGain = o.optDouble("gGain", 1.0).toFloat(),
+            bGain = o.optDouble("bGain", 1.0).toFloat(),
+            rawBypass = o.optBoolean("rawBypass", false),
+            frameType = o.optString("frameType", "LIGHT")
+        )
+    }
+
     @JavascriptInterface
     fun setParams(json: String) {
         try {
-            val o = JSONObject(json)
-            val p = AstroCamera2Engine.Params(
-                shutterSec = o.optDouble("shutterSec", 15.0),
-                iso = o.optInt("iso", 1600),
-                focusPercent = o.optDouble("focus", 100.0).toFloat(),
-                ev = o.optDouble("ev", 0.0).toFloat(),
-                wbKelvin = o.optInt("wbKelvin", 4200),
-                zoom = o.optDouble("zoom", 1.0).toFloat(),
-                rGain = o.optDouble("rGain", 1.0).toFloat(),
-                gGain = o.optDouble("gGain", 1.0).toFloat(),
-                bGain = o.optDouble("bGain", 1.0).toFloat(),
-                rawBypass = o.optBoolean("rawBypass", false),
-                frameType = o.optString("frameType", "LIGHT")
-            )
-            cameraEngine.updateParams(p)
+            cameraEngine.updateParams(parseParams(JSONObject(json)))
         } catch (_: Throwable) {
         }
     }
@@ -120,19 +128,7 @@ class NativeCamera2Bridge(
     fun captureFrame(json: String) {
         try {
             val o = JSONObject(json)
-            val p = AstroCamera2Engine.Params(
-                shutterSec = o.optDouble("shutterSec", 15.0),
-                iso = o.optInt("iso", 1600),
-                focusPercent = o.optDouble("focus", 100.0).toFloat(),
-                ev = o.optDouble("ev", 0.0).toFloat(),
-                wbKelvin = o.optInt("wbKelvin", 4200),
-                zoom = o.optDouble("zoom", 1.0).toFloat(),
-                rGain = o.optDouble("rGain", 1.0).toFloat(),
-                gGain = o.optDouble("gGain", 1.0).toFloat(),
-                bGain = o.optDouble("bGain", 1.0).toFloat(),
-                rawBypass = o.optBoolean("rawBypass", false),
-                frameType = o.optString("frameType", "LIGHT")
-            )
+            val p = parseParams(o)
             cameraEngine.captureFrame(
                 format = o.optString("format", "dng"),
                 filename = o.optString("filename", "LIGHT_${System.currentTimeMillis()}.dng"),
@@ -156,6 +152,21 @@ class NativeCamera2Bridge(
                 });"
             )
         }
+    }
+
+    @JavascriptInterface
+    fun setLoupeTarget(normX: Double, normY: Double) {
+        cameraEngine.setLoupeTarget(normX.toFloat(), normY.toFloat())
+    }
+
+    @JavascriptInterface
+    fun triggerAutoFocusLock() {
+        cameraEngine.triggerAutoFocusLock()
+    }
+
+    @JavascriptInterface
+    fun setStreamConfig(previewMaxW: Int, jpegSizeKey: String) {
+        cameraEngine.setStreamConfig(previewMaxW, jpegSizeKey)
     }
 
     @JavascriptInterface
