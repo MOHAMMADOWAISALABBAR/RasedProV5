@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>راصد برو V10 - AstroCapture Long Exposure</title>
+<title>راصد برو V11 - AstroCapture TIFF 6.0 Fix</title>
 <style>
 :root{
   --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
@@ -269,7 +269,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <header class="app-header" id="appHeader">
   <div class="brand">
     <span>🌌 راصد برو</span>
-    <span class="badge" id="appModeBadge">V10 • Long Exp</span>
+    <span class="badge" id="appModeBadge">V11 • Sequator Fix</span>
   </div>
   <div class="header-actions">
     <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
@@ -596,17 +596,17 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <label style="font-size:11.5px;color:var(--gold);font-weight:700;">🌟 تعريض طويل افتراضي (Virtual Shutter — لتجاوز قيد Vivo 0.40s):</label>
           <select id="selVirtualBurst" style="margin-top:4px;">
             <option value="1">إيقاف (إطارات RAW DNG فردية بالحد الأقصى للعتاد)</option>
-            <option value="10">×10 إطارات خام ← TIFF 16-bit (≈ 4 ثوانٍ حقيقية)</option>
-            <option value="20" selected>×20 إطار خام ← TIFF 16-bit (≈ 8 ثوانٍ • الأفضل للنجوم الثابتة)</option>
-            <option value="38">×38 إطار خام ← TIFF 16-bit (≈ 15 ثانية حقيقية)</option>
-            <option value="100">×100 إطار خام ← TIFF 16-bit (≈ 40 ثانية • تعريض طويل/مسارات)</option>
-            <option value="125">×125 إطار خام ← TIFF 16-bit (≈ 50 ثانية • تعريض طويل)</option>
-            <option value="150">×150 إطار خام ← TIFF 16-bit (≈ 60 ثانية = دقيقة كاملة)</option>
-            <option value="225">×225 إطار خام ← TIFF 16-bit (≈ 90 ثانية)</option>
-            <option value="300">×300 إطار خام ← TIFF 16-bit (≈ 120 ثانية = دقيقتان)</option>
+            <option value="10">×10 إطارات خام ← TIFF 16-bit (.tif) (≈ 4ث ضوء • ~30ث تصوير)</option>
+            <option value="20" selected>×20 إطار خام ← TIFF 16-bit (.tif) (≈ 8ث ضوء • ~1د تصوير • الأفضل)</option>
+            <option value="38">×38 إطار خام ← TIFF 16-bit (.tif) (≈ 15ث ضوء • ~2د تصوير)</option>
+            <option value="100">×100 إطار خام ← TIFF 16-bit (.tif) (≈ 40ث ضوء • ~5د تصوير)</option>
+            <option value="125">×125 إطار خام ← TIFF 16-bit (.tif) (≈ 50ث ضوء • ~6د تصوير)</option>
+            <option value="150">×150 إطار خام ← TIFF 16-bit (.tif) (≈ 60ث ضوء • ~7.5د تصوير)</option>
+            <option value="225">×225 إطار خام ← TIFF 16-bit (.tif) (≈ 90ث ضوء • ~11د تصوير)</option>
+            <option value="300">×300 إطار خام ← TIFF 16-bit (.tif) (≈ 120ث ضوء • ~15د تصوير)</option>
           </select>
           <div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45;">
-            يجمع N إطار <b>RAW_SENSOR</b> متتالي بجمع خطّي مع حماية تلقائية للإضاءات العالية داخل ملف <b>48-bit (16-bit/ch) TIFF</b> متوافق مع Sequator وDSS وSiril. <b>مهم:</b> ثبّت الهاتف واضبط التركيز على <b>∞ (0.00D)</b>! (عند 40–120ث تظهر مسارات نجوم على حامل ثابت).
+            يجمع N إطار <b>RAW_SENSOR</b> متتالي بجمع خطّي وحماية الإضاءات العالية داخل ملف <b>Baseline TIFF 6.0 (48-bit .tif)</b> متوافق مع Sequator وDSS وSiril. <b>مهم:</b> ثبّت الهاتف واضبط التركيز على <b>∞ (0.00D)</b>! (الوقت أعلاه محسوب فعلياً على Vivo V23e).
           </div>
         </div>
         <div class="grid-2" style="margin-bottom:6px;">
@@ -1290,7 +1290,12 @@ function updateSessionEta(){
   const sh = getEffectiveShutter().sec;
   const maxHw = state.nativeCamInfo?.maxExpSec || 60;
   const realSh = isNativeApk && state.nativeCamInfo ? Math.min(sh, maxHw) : sh;
-  const perStep = realSh * vCount * brCount + 1.5 * brCount + (vCount > 1 ? vCount * 0.18 : 0);
+  // Measured on Vivo V2126 (V23e): STILL_CAPTURE RAW pipeline adds ~2.64s overhead per sub-frame
+  // (~61s per x20 virtual frame at 0.40s, ~3.8s per single DNG frame at 0.40s).
+  const perSub = isNativeApk ? (realSh + 2.64) : realSh;
+  const perStep = vCount > 1
+    ? (vCount * perSub + 1.5) * brCount
+    : (isNativeApk ? (realSh + 3.4) : (realSh + 0.8)) * brCount;
   const totalSec = delay + count * perStep + Math.max(0, count - 1) * interval;
   const remShots = state.seqRunning ? Math.max(0, state.seqTotal - state.seqDone) : count;
   const remSec = state.seqRunning ? remShots * (perStep + interval) : totalSec;
@@ -2100,7 +2105,7 @@ async function captureOneExposure(isSequence, evOffset){
     const vCount = parseInt($('selVirtualBurst').value) || 1;
     const maxHw = state.nativeCamInfo?.maxExpSec || 60;
     const honestSubSec = Math.min(effSec, maxHw);
-    const baseExt = vCount > 1 ? 'tiff' : (fmt === 'raw+jpeg' ? 'dng' : fmt);
+    const baseExt = vCount > 1 ? 'tif' : (fmt === 'raw+jpeg' ? 'dng' : fmt);
     const filename = `${state.sessionId}_${frameType}_${seqNum}${evTag}_ISO${state.iso}_${honestSubSec.toFixed(honestSubSec<1?2:1)}s_${ts}.${baseExt}`;
     const res = await captureNativeAsync(Object.assign({}, buildParamsObject(effSec), {
       format: fmt, virtualBurstCount: vCount, filename, frameType, az, alt: state.pitch, roll: state.roll, ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg)
@@ -3012,7 +3017,7 @@ function renderDiagnostics(){
   let dev = null; if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
   const info = state.nativeCamInfo, items = [];
   if(isNativeApk){
-    items.push(['الإصدار والمحرك', 'راصد برو V10 • Long Exposure 40–120s + Highlight Guard ✓', 'tag-ok']);
+    items.push(['الإصدار والمحرك', 'راصد برو V11 • TIFF 6.0 (.tif) + Real Vivo ETA ✓', 'tag-ok']);
     items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
     items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
     items.push(['البطارية والحرارة', state.batteryPct>=0 ? `${state.batteryPct}% • ${state.batteryTempC.toFixed(1)}°C` : '--', state.batteryTempC>=40?'tag-err':'tag-ok']);
@@ -3031,7 +3036,7 @@ function renderDiagnostics(){
     items.push(['مجلد الصور الخام', 'Pictures/RasedProV5/<FrameType>', 'tag-ok']);
     items.push(['مجلد التقارير', 'Downloads/RasedProV5/Logs', 'tag-ok']);
     $('diagAdvice').className = 'note ok';
-    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V10</b> يعمل بمحرك Camera2 Pro: Virtual Long Exposure حتى <b>×300 (≈120s TIFF 16-bit)</b> مع حماية الإضاءات العالية + رادار الغيوم + RAW+JPEG + AF→MF + حارس التركيز والغالق.';
+    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V11</b> يعمل بمحرك Camera2 Pro: تصدير <b>Baseline TIFF 6.0 (.tif)</b> متوافق مع Sequator (بشرائط 64 صفاً ووسوم XRes/YRes/SampleFormat) + حاسبة وقت فعلية على Vivo V23e (~61ث لكل ×20) + حماية الإضاءات العالية.';
   } else {
     items.push(['الوضع', 'متصفح ويب (بدون جسر Camera2)', 'tag-warn']);
     $('diagAdvice').className = 'note warn';
@@ -3381,7 +3386,7 @@ $('btnExportCsv').addEventListener('click', () => {
 });
 $('btnExportJson').addEventListener('click', () => {
   if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها.', true); return; }
-  saveTextFile(JSON.stringify({ app:'RasedProV10', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
+  saveTextFile(JSON.stringify({ app:'RasedProV11', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
 });
 
 /* ==================== INIT ==================== */
@@ -3402,7 +3407,7 @@ $('rngOffset').value = state.compassOffset;
 $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
 
 if(!isNativeApk){
-  $('appModeBadge').textContent = 'V10 • وضع المتصفح';
+  $('appModeBadge').textContent = 'V11 • وضع المتصفح';
   $('selFormat').value = 'tiff';
   $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
 } else {

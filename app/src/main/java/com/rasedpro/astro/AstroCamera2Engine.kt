@@ -699,7 +699,7 @@ class AstroCamera2Engine(
 
         val baseNoExt = filename.replace(Regex("\\.[^.]+$"), "")
         val mainFilename = when (effectiveFormat) {
-            "tiff16" -> "${baseNoExt}_VS${virtualBurstCount}x.tiff"
+            "tiff16" -> "${baseNoExt}_VS${virtualBurstCount}x.tif"
             "raw+jpeg", "dng" -> "$baseNoExt.dng"
             "tiff" -> "$baseNoExt.tiff"
             "png" -> "$baseNoExt.png"
@@ -1469,8 +1469,8 @@ class AstroCamera2Engine(
             rotated.recycle()
 
             val honestName = task.filename.replace(
-                Regex("_VS\\d+x\\.tiff$"),
-                "_VS${task.virtualCount}x_${String.format(Locale.US, "%.1f", task.actualExpSec)}s.tiff"
+                Regex("_VS\\d+x\\.tif$"),
+                "_VS${task.virtualCount}x_${String.format(Locale.US, "%.1f", task.actualExpSec)}s.tif"
             )
             val saved = AstroStorageHelper.saveStreamToMediaStore(
                 context = context,
@@ -1881,7 +1881,7 @@ class AstroCamera2Engine(
         captureTickerRunnable = ticker
         mainHandler.postDelayed(ticker, 150L)
 
-        val timeoutMs = task.virtualCount * ((task.clampedExpNs / 1_000_000L) + 2500L) + 35_000L
+        val timeoutMs = task.virtualCount * ((task.clampedExpNs / 1_000_000L) + 4000L) + 35_000L
         val watchdog = Runnable {
             if (activeCapture?.id == task.id) finishCaptureWithError(task, "انتهت مهلة انتظار استجابة المستشعر.")
         }
