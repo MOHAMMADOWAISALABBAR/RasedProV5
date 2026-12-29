@@ -635,7 +635,7 @@ class AstroCamera2Engine(
         dec: String
     ) {
         params = overrideParams
-        val vCount = virtualBurstCount.coerceIn(1, 60)
+        val vCount = virtualBurstCount.coerceIn(1, 300)
         mainHandler.post {
             var previewUrl = ""
             if (textureView.isAvailable) {
@@ -1390,11 +1390,9 @@ class AstroCamera2Engine(
             return
         }
         try {
-            // Additive photon sum scaled into 16-bit full range (exact long-exposure brightness equivalent)
+            // Additive photon sum scaled into 16-bit full range with automatic highlight-protection
+            // so 40s–120s Virtual Long Exposures never clip bright sky glow or stars.
             val span = max(255.0, (whiteLevel - blackLevelAvg).toDouble())
-            val scaleFactor = 65535.0 / span
-
-            // Apply optional subtle white balance gains on non-bypass mode
             val nPix = vw * vh
             val wbGain = if (!task.params.rawBypass && task.params.wbMode == "MANUAL") {
                 kelvinToRggb(task.params.wbKelvin, task.params.rGain, task.params.gGain, task.params.bGain)
@@ -1402,13 +1400,17 @@ class AstroCamera2Engine(
             val rMul = wbGain?.red?.toDouble() ?: 1.0
             val gMul = wbGain?.greenEven?.toDouble() ?: 1.0
             val bMul = wbGain?.blue?.toDouble() ?: 1.0
-            if (wbGain != null) {
-                for (i in 0 until nPix) {
-                    rSum[i] = (rSum[i] * rMul).toInt()
-                    gSum[i] = (gSum[i] * gMul).toInt()
-                    bSum[i] = (bSum[i] * bMul).toInt()
-                }
+            var peak = 1
+            for (i in 0 until nPix) {
+                val rv = if (wbGain != null) (rSum[i] * rMul).toInt().also { rSum[i] = it } else rSum[i]
+                val gv = if (wbGain != null) (gSum[i] * gMul).toInt().also { gSum[i] = it } else gSum[i]
+                val bv = if (wbGain != null) (bSum[i] * bMul).toInt().also { bSum[i] = it } else bSum[i]
+                if (rv > peak) peak = rv
+                if (gv > peak) peak = gv
+                if (bv > peak) peak = bv
             }
+            val baseScale = 65535.0 / span
+            val scaleFactor = if (peak * baseScale > 65535.0) 65535.0 / peak.toDouble() else baseScale
 
             // Compute exact stats & auto-stretched upright preview
             var minV = Int.MAX_VALUE; var maxV = 0; var clip = 0; var cnt = 0
