@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night_bg">#060913</color>
+    <color name="night_red_bg">#080000</color>
+    <color name="accent_sky">#38BDF8</color>
+    <color name="accent_gold">#FBBF24</color>
+</resources>

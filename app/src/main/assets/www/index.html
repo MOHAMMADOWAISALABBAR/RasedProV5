@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#060913">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>راصد برو V5 - AstroCapture & SkyMap Pro</title>
+<style>
+:root{
+  --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
+  --text:#e8eefc;--muted:#8fa3cc;--accent:#38bdf8;--accent2:#818cf8;
+  --ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--qibla:#10b981;--gold:#fbbf24;
+  --header-solid:#060913;--radius:12px;
+}
+body.night-red{
+  --bg:#080000;--bg2:#140202;--bg3:#1f0404;--card:#180303;--border:#4a0d0d;
+  --text:#ff6b6b;--muted:#b33939;--accent:#ef4444;--accent2:#dc2626;
+  --ok:#dc2626;--warn:#b91c1c;--err:#ff2a2a;--qibla:#ef4444;--gold:#f87171;
+  --header-solid:#0c0000;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,Arial,sans-serif;font-size:14px;overflow-x:hidden;}
+body.native-cam-live,html.native-cam-live{background:transparent !important;}
+button,input,select{font-family:inherit;color:var(--text);}
+button{cursor:pointer;border:none;border-radius:8px;transition:0.15s transform,0.15s opacity;}
+button:active{transform:scale(0.97);}
+.app-header{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px;background:var(--header-solid);border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;}
+.badge{font-size:10px;padding:2px 6px;border-radius:99px;background:var(--bg3);border:1px solid var(--border);color:var(--accent);}
+.header-actions{display:flex;gap:5px;align-items:center;}
+.icon-btn{
+  background:var(--bg3);border:1px solid var(--border);padding:6px 8px;border-radius:8px;
+  font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;
+}
+.icon-btn.active{background:var(--accent);color:#04111d;border-color:var(--accent);}
+
+.main-wrap{padding:0 10px 76px;max-width:720px;margin:0 auto;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.tab-opaque{background:var(--bg);margin:0 -10px -76px;padding:8px 10px 76px;min-height:calc(100vh - 50px);}
+
+/* Native TextureView transparent cutout frame */
+.vf-top-cap{height:8px;background:var(--bg);margin:0 -10px;}
+.vf-cutout-frame{display:flex;align-items:stretch;margin:0 -10px;background:transparent;}
+.vf-pad-side{width:10px;flex-shrink:0;background:var(--bg);}
+.tab-cards-wrap{background:var(--bg);margin:0 -10px -76px;padding:8px 10px 76px;}
+
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:10px;margin-bottom:10px;
+}
+.card-title{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-weight:700;font-size:14px;margin-bottom:8px;color:var(--accent);
+}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+
+.btn{
+  background:var(--bg3);border:1px solid var(--border);padding:8px 10px;border-radius:8px;
+  font-weight:600;font-size:13px;text-align:center;
+}
+.btn-primary{background:var(--accent);color:#03121e;border-color:var(--accent);}
+.btn-ok{background:var(--ok);color:#031b0b;border-color:var(--ok);}
+.btn-warn{background:var(--warn);color:#1f1202;border-color:var(--warn);}
+.btn-err{background:var(--err);color:#fff;border-color:var(--err);}
+.btn-qibla{background:var(--qibla);color:#021c13;border-color:var(--qibla);}
+.btn-sm{padding:5px 8px;font-size:11px;}
+.btn-full{width:100%;}
+
+.pill-group{display:flex;flex-wrap:wrap;gap:4px;}
+.pill{
+  padding:5px 8px;border-radius:7px;background:var(--bg2);border:1px solid var(--border);
+  font-size:11px;font-weight:600;color:var(--muted);
+}
+.pill.active{background:var(--accent);color:#03121e;border-color:var(--accent);}
+.pill.max-hw{border-color:var(--gold);color:var(--gold);}
+.pill.max-hw.active{background:var(--gold);color:#1e1300;border-color:var(--gold);}
+
+.control-row{margin-bottom:8px;}
+.control-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;}
+.control-val{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;}
+input[type=range]{width:100%;accent-color:var(--accent);height:22px;background:transparent;}
+input[type=number],input[type=text],select{
+  width:100%;padding:7px 8px;border-radius:8px;background:var(--bg2);
+  border:1px solid var(--border);font-size:13px;
+}
+
+/* Viewfinder */
+.viewfinder-box{
+  position:relative;flex:1;width:100%;aspect-ratio:4/3;background:#000;border-radius:10px;
+  overflow:hidden;border:1px solid var(--border);
+}
+body.native-cam-live .viewfinder-box{
+  background:transparent !important;border-radius:0;
+}
+body.native-cam-live #camVideo{display:none !important;}
+.viewfinder-box video,.viewfinder-box canvas.vf-canvas{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+.vf-hud-top{
+  position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;gap:4px;
+  font-size:10.5px;background:rgba(0,0,0,0.62);padding:4px 7px;border-radius:6px;pointer-events:none;z-index:4;
+}
+.vf-hud-bot{
+  position:absolute;bottom:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:flex-end;
+  pointer-events:none;gap:6px;z-index:4;
+}
+.hist-box{
+  width:128px;height:46px;background:rgba(0,0,0,0.68);border:1px solid rgba(255,255,255,0.2);border-radius:6px;
+}
+.vf-status-pill{
+  font-size:10.5px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,0.72);border:1px solid var(--border);
+}
+.vf-grid{
+  position:absolute;inset:0;pointer-events:none;display:none;z-index:3;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.25) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.25) 1px, transparent 1px);
+  background-size:33.33% 33.33%;
+}
+.vf-grid.show{display:block;}
+.vf-horizon{
+  position:absolute;top:50%;left:20%;right:20%;height:2px;background:rgba(34,197,94,0.85);
+  transform-origin:center;pointer-events:none;z-index:3;
+}
+.focus-loupe{
+  position:absolute;top:36px;left:8px;width:124px;background:rgba(0,0,0,0.88);
+  border:1.5px solid var(--accent);border-radius:8px;padding:4px;display:none;z-index:6;
+}
+.focus-loupe.show{display:block;}
+.focus-loupe canvas,.focus-loupe img{width:100%;height:96px;border-radius:5px;display:block;image-rendering:pixelated;object-fit:cover;}
+.sharp-bar{height:5px;background:#222;border-radius:4px;overflow:hidden;margin-top:3px;}
+.sharp-fill{height:100%;width:0%;background:var(--ok);transition:0.1s;}
+
+/* Long exposure banner overlay inside viewfinder */
+.vf-exposure-banner{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.58);z-index:7;pointer-events:none;text-align:center;padding:10px;
+}
+.vf-exposure-banner.show{display:flex;}
+.vf-exp-time{font-size:24px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;}
+
+/* Stat boxes */
+.stat{
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:7px;text-align:center;
+}
+.stat-label{font-size:10px;color:var(--muted);margin-bottom:2px;}
+.stat-num{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;}
+
+/* Canvases */
+.sky-canvas{width:100%;height:360px;background:#02040a;border-radius:10px;border:1px solid var(--border);display:block;touch-action:none;}
+.compass-canvas{width:240px;height:240px;display:block;margin:0 auto;}
+.vib-canvas{width:100%;height:88px;background:#050811;border:1px solid var(--border);border-radius:8px;display:block;}
+
+/* Table */
+.log-wrap{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th,td{padding:6px 5px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap;}
+th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
+
+/* Bottom Nav */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--header-solid);border-top:1px solid var(--border);padding:5px 4px;
+}
+.nav-btn{
+  background:transparent;color:var(--muted);padding:6px 2px;display:flex;flex-direction:column;
+  align-items:center;gap:2px;font-size:11px;font-weight:600;border-radius:8px;
+}
+.nav-btn.active{color:var(--accent);background:var(--bg3);}
+.nav-icon{font-size:17px;}
+
+/* Modals & Overlays */
+.modal{
+  position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.88);display:none;
+  align-items:center;justify-content:center;padding:12px;
+}
+.modal.show{display:flex;}
+.modal-box{
+  width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:var(--bg2);
+  border:1px solid var(--border);border-radius:14px;padding:14px;
+}
+.blackout{
+  position:fixed;inset:0;z-index:200;background:#000;color:#6e1d1d;display:none;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;
+}
+.blackout.show{display:flex;}
+
+.toast{
+  position:fixed;bottom:68px;left:12px;right:12px;max-width:520px;margin:0 auto;z-index:90;
+  background:#0c2319;border:1px solid var(--ok);color:#bbf7d0;padding:8px 12px;border-radius:10px;
+  font-size:12px;text-align:center;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.6);
+}
+.toast.show{display:block;}
+.toast.warn{background:#291a04;border-color:var(--warn);color:#fde68a;}
+
+.diag-item{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;
+  background:var(--bg);border:1px solid var(--border);border-radius:7px;margin-bottom:5px;font-size:12px;
+}
+.tag-ok{color:var(--ok);font-weight:700;}
+.tag-warn{color:var(--warn);font-weight:700;}
+.tag-err{color:var(--err);font-weight:700;}
+.note{
+  font-size:12px;line-height:1.55;color:var(--muted);background:var(--bg2);
+  border-right:3px solid var(--accent);padding:7px 9px;border-radius:6px;margin-top:6px;
+}
+.note.warn{border-right-color:var(--warn);color:#fcd34d;}
+.note.ok{border-right-color:var(--ok);color:#86efac;}
+.note.qibla{border-right-color:var(--qibla);color:#6ee7b7;}
+.progress-bar{height:8px;background:var(--bg);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:6px 0;}
+.progress-fill{height:100%;width:0%;background:var(--accent);transition:0.2s;}
+</style>
+</head>
+<body>
+
+<header class="app-header" id="appHeader">
+  <div class="brand">
+    <span>🌌 راصد برو</span>
+    <span class="badge" id="appModeBadge">V5 • Camera2 APK</span>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
+    <button class="icon-btn" id="btnRedMode" title="الوضع الليلي الأحمر">🔴 ليلي</button>
+    <button class="icon-btn" id="btnBlackout" title="تعتيم الشاشة">🌙</button>
+  </div>
+</header>
+
+<main class="main-wrap">
+
+  <!-- ==================== TAB 1: CAMERA ==================== -->
+  <section id="tab-camera" class="tab-panel active">
+    <div class="vf-top-cap"></div>
+    <div class="vf-cutout-frame">
+      <div class="vf-pad-side"></div>
+      <div class="viewfinder-box" id="vfBox">
+        <video id="camVideo" playsinline autoplay muted></video>
+        <canvas id="simCanvas" class="vf-canvas" style="display:none;"></canvas>
+        <div class="vf-grid" id="vfGrid"></div>
+        <div class="vf-horizon" id="vfHorizon"></div>
+
+        <div class="vf-hud-top">
+          <span id="hudCamMode">الكاميرا: متوقفة</span>
+          <span id="hudShutterInfo">الغالق: 15s | ISO 1600</span>
+          <span id="hudVibBadge" style="color:var(--ok);">● ثابت</span>
+        </div>
+
+        <div class="vf-exposure-banner" id="vfExpBanner">
+          <div style="font-size:13px;color:#fff;margin-bottom:4px;" id="vfExpPhase">⏳ الغالق مفتوح</div>
+          <div class="vf-exp-time" id="vfExpTimer">0.0 / 15.0s</div>
+        </div>
+
+        <div class="focus-loupe" id="focusLoupe">
+          <canvas id="loupeCanvas" width="120" height="96"></canvas>
+          <img id="loupeImg" alt="focus crop" style="display:none;">
+          <div style="display:flex;justify-content:space-between;font-size:10px;margin-top:2px;">
+            <span id="loupeZoomLbl">تكبير 4x</span>
+            <span id="sharpScoreLbl">الحدة: 0</span>
+          </div>
+          <div class="sharp-bar"><div class="sharp-fill" id="sharpFill"></div></div>
+        </div>
+
+        <div class="vf-hud-bot">
+          <canvas id="histCanvas" class="hist-box" width="128" height="46"></canvas>
+          <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;">
+            <div class="vf-status-pill" id="hudCoords">السمت --° | الارتفاع --°</div>
+            <div class="vf-status-pill" id="hudRaDec">RA -- | Dec --</div>
+          </div>
+        </div>
+      </div>
+      <div class="vf-pad-side"></div>
+    </div>
+
+    <div class="tab-cards-wrap">
+      <!-- Quick Camera Bar -->
+      <div class="card">
+        <div class="grid-2" style="margin-bottom:6px;">
+          <button class="btn btn-primary" id="btnStartCam">📷 تشغيل Camera2</button>
+          <button class="btn btn-ok" id="btnNativeCam">📸 تطبيق الكاميرا / المعرض</button>
+        </div>
+        <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;">
+        <div class="grid-4">
+          <button class="btn btn-sm" id="btnToggleSim">✨ محاكاة</button>
+          <button class="btn btn-sm" id="btnToggleLoupe">🔍 التركيز</button>
+          <button class="btn btn-sm" id="btnToggleGrid">⊞ الشبكة</button>
+          <button class="btn btn-sm" id="btnStopCam">⏹ إيقاف</button>
+        </div>
+        <div id="lensSelectWrap" style="margin-top:7px;display:none;">
+          <label style="font-size:11px;color:var(--muted);">اختيار العدسة (Camera2 ID):</label>
+          <select id="lensSelect"></select>
+        </div>
+        <div class="note" id="camDiagBanner" style="display:none;"></div>
+      </div>
+
+      <!-- Shutter & Exposure Controls -->
+      <div class="card">
+        <div class="card-title">
+          <span>⚙️ التحكم الاحترافي بالكاميرا (Pro)</span>
+          <span class="badge" id="hwCapBadge">العتاد: جاري القراءة...</span>
+        </div>
+
+        <!-- Shutter Speed -->
+        <div class="control-row">
+          <div class="control-head">
+            <span>⏱️ سرعة الغالق (حقيقي عبر Camera2)</span>
+            <span class="control-val" id="valShutter">15.0 ثانية</span>
+          </div>
+          <input type="range" id="rngShutter" min="0" max="15" step="1" value="11">
+          <div class="pill-group" id="shutterPresets" style="margin-top:4px;">
+            <button class="pill" data-idx="0">1/100</button>
+            <button class="pill" data-idx="3">1/10</button>
+            <button class="pill" data-idx="6">1s</button>
+            <button class="pill" data-idx="7">2s</button>
+            <button class="pill" data-idx="8">4s</button>
+            <button class="pill" data-idx="9">8s</button>
+            <button class="pill" data-idx="10">10s</button>
+            <button class="pill active" data-idx="11">15s</button>
+            <button class="pill" data-idx="12">20s</button>
+            <button class="pill" data-idx="13">25s</button>
+            <button class="pill" data-idx="14">32s</button>
+            <button class="pill max-hw" id="btnMaxShutter" style="display:none;">⚡ MAX</button>
+            <button class="pill" data-idx="15">Bulb 60s</button>
+          </div>
+          <div class="note" id="shutterHwNote" style="font-size:11px;">
+            عند تشغيل Camera2 على هاتفك Vivo V2126 (Android 14 / FULL)، سيُقرأ الحد الأقصى الحقيقي للمستشعر مباشرة ويظهر هنا بدقة.
+          </div>
+        </div>
+
+        <!-- ISO -->
+        <div class="control-row">
+          <div class="control-head">
+            <span>🎞️ حساسية الضوء (ISO)</span>
+            <span class="control-val" id="valIso">1600</span>
+          </div>
+          <input type="range" id="rngIso" min="100" max="6400" step="100" value="1600">
+          <div class="pill-group" id="isoPresets" style="margin-top:4px;">
+            <button class="pill" data-iso="100">100</button>
+            <button class="pill" data-iso="400">400</button>
+            <button class="pill" data-iso="800">800</button>
+            <button class="pill active" data-iso="1600">1600</button>
+            <button class="pill" data-iso="3200">3200</button>
+            <button class="pill" data-iso="6400">6400</button>
+          </div>
+        </div>
+
+        <!-- Focus + EV + Zoom -->
+        <div class="grid-2">
+          <div class="control-row">
+            <div class="control-head">
+              <span>🔭 التركيز اليدوي</span>
+              <span class="control-val" id="valFocus">∞ (0.0D)</span>
+            </div>
+            <div class="row" style="gap:4px;">
+              <input type="range" id="rngFocus" min="0" max="100" value="100" style="flex:1;">
+              <button class="btn btn-sm btn-primary" id="btnFocusInf">∞</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <div class="control-head">
+              <span>☀️ تعويض التعريض (EV)</span>
+              <span class="control-val" id="valEv">0.0</span>
+            </div>
+            <input type="range" id="rngEv" min="-3" max="3" step="0.2" value="0">
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-head">
+            <span>🔎 التقريب (Zoom)</span>
+            <span class="control-val" id="valZoom">1.0x</span>
+          </div>
+          <input type="range" id="rngZoom" min="1" max="8" step="0.2" value="1">
+        </div>
+      </div>
+
+      <!-- Colors & White Balance -->
+      <div class="card">
+        <div class="card-title">
+          <span>🎨 الألوان وتوازن اللون الأبيض (WB)</span>
+          <label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="chkRawBypass"> RAW/AWB تلقائي
+          </label>
+        </div>
+        <div class="control-row">
+          <div class="control-head">
+            <span>🌡️ درجة الكلفن (White Balance)</span>
+            <span class="control-val" id="valWb">4200K</span>
+          </div>
+          <input type="range" id="rngWb" min="2500" max="8000" step="100" value="4200">
+          <div class="pill-group" id="wbPresets" style="margin-top:4px;">
+            <button class="pill" data-wb="3600">3600K (تلوث ضوئي)</button>
+            <button class="pill" data-wb="3800">3800K (المجرة)</button>
+            <button class="pill active" data-wb="4200">4200K (ليلي طبيعي)</button>
+            <button class="pill" data-wb="5500">5500K (نهاري)</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="control-row">
+            <div class="control-head"><span>التشبع</span><span class="control-val" id="valSat">100%</span></div>
+            <input type="range" id="rngSat" min="50" max="160" value="100">
+          </div>
+          <div class="control-row">
+            <div class="control-head"><span>التباين</span><span class="control-val" id="valCon">100%</span></div>
+            <input type="range" id="rngCon" min="50" max="160" value="100">
+          </div>
+          <div class="control-row">
+            <div class="control-head"><span>السطوع</span><span class="control-val" id="valBri">100%</span></div>
+            <input type="range" id="rngBri" min="50" max="150" value="100">
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="control-row">
+            <div class="control-head"><span style="color:#f87171;">R Gain</span><span class="control-val" id="valR">1.00</span></div>
+            <input type="range" id="rngR" min="0.5" max="1.6" step="0.02" value="1">
+          </div>
+          <div class="control-row">
+            <div class="control-head"><span style="color:#4ade80;">G Gain</span><span class="control-val" id="valG">1.00</span></div>
+            <input type="range" id="rngG" min="0.5" max="1.6" step="0.02" value="1">
+          </div>
+          <div class="control-row">
+            <div class="control-head"><span style="color:#60a5fa;">B Gain</span><span class="control-val" id="valB">1.00</span></div>
+            <input type="range" id="rngB" min="0.5" max="1.6" step="0.02" value="1">
+          </div>
+        </div>
+        <button class="btn btn-sm" id="btnResetColors">↺ إعادة الألوان للافتراضي</button>
+      </div>
+
+      <!-- Sequential Capture -->
+      <div class="card">
+        <div class="card-title">
+          <span>📸 التصوير المتتابع الفردي (بدون تكديس أو تصفية)</span>
+          <span class="badge" id="seqStatusBadge">جاهز</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);">نوع الإطار (لبرنامج التكديس):</label>
+            <select id="selFrameType">
+              <option value="LIGHT">LIGHT (لقطات السماء/المجرة)</option>
+              <option value="DARK">DARK (إطارات مظلمة - غطاء العدسة)</option>
+              <option value="FLAT">FLAT (إطارات مسطحة - إضاءة متجانسة)</option>
+              <option value="BIAS">BIAS (إطارات الانحياز - أسرع غالق)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);">صيغة الحفظ (كل لقطة منفردة):</label>
+            <select id="selFormat">
+              <option value="dng">RAW DNG (خام حقيقي من المستشعر)</option>
+              <option value="tiff">TIFF 24-bit غير مضغوط (بدون فقدان)</option>
+              <option value="png">PNG غير مضغوط (Lossless)</option>
+              <option value="jpeg">JPEG جودة 100% + EXIF</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);">عدد اللقطات:</label>
+            <input type="number" id="inpCount" min="1" max="500" value="20">
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);">الفاصل (ثانية):</label>
+            <input type="number" id="inpInterval" min="1" max="120" value="3">
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);">تأخير البداية (ث):</label>
+            <input type="number" id="inpDelay" min="0" max="30" value="3">
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:8px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:5px;">
+            <input type="checkbox" id="chkAutoSave" checked> حفظ تلقائي في Pictures/RasedProV5
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;">
+            <input type="checkbox" id="chkRetakeShaken" checked> إعادة اللقطة إذا اهتز الهاتف
+          </label>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="seqProgress"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" id="seqMsg">بانتظار بدء الجلسة...</div>
+        <div class="grid-3">
+          <button class="btn btn-primary" id="btnStartSeq">▶ بدء التتابع</button>
+          <button class="btn btn-ok" id="btnSingleShot">📷 لقطة واحدة</button>
+          <button class="btn btn-err" id="btnStopSeq" disabled>⏹ إيقاف</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: SKY MAP ==================== -->
+  <section id="tab-skymap" class="tab-panel">
+    <div class="tab-opaque">
+      <div class="card">
+        <div class="card-title">
+          <span>🗺️ الخارطة السمائية الحية (حسب موقعك واتجاهك)</span>
+          <span class="badge" id="skyModeBadge">تتبع مباشر AR</span>
+        </div>
+        <canvas id="skyCanvas" class="sky-canvas" width="640" height="520"></canvas>
+        <div class="grid-4" style="margin-top:8px;">
+          <button class="btn btn-sm btn-primary" id="btnSkyAR">🧭 تتبع حي</button>
+          <button class="btn btn-sm" id="btnSkyManual">👆 سحب يدوي</button>
+          <button class="btn btn-sm" id="btnSkyFov">⬜ إطار V23e</button>
+          <button class="btn btn-sm" id="btnInvertPitch">↕️ عكس الميل</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px;text-align:center;font-variant-numeric:tabular-nums;" id="sensorDebugLbl">
+          الحساسات: جاري التهيئة...
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <div style="flex:1;">
+            <label style="font-size:11px;color:var(--muted);">🎯 توجيه نحو هدف سماوي / القبلة:</label>
+            <select id="selSkyTarget">
+              <option value="GALACTIC_CORE">🌌 قلب المجرة (درب التبانة - Sgr A*)</option>
+              <option value="QIBLA">🕋 اتجاه القبلة (مكة المكرمة على الأفق)</option>
+              <option value="POLARIS">⭐ النجم القطبي (Polaris - الشمال الحقيقي)</option>
+              <option value="MOON">🌙 القمر (موقعه الحالي)</option>
+              <option value="SUN">☀️ الشمس (موقعها الحالي)</option>
+              <option value="SIRIUS">✨ الشعرى اليمانية (Sirius)</option>
+              <option value="BETELGEUSE">✨ منكب الجوزاء (كوكبة الجبار)</option>
+              <option value="ANTARES">✨ قلب العقرب (Antares)</option>
+              <option value="VEGA">✨ النسر الواقع (Vega)</option>
+            </select>
+          </div>
+        </div>
+        <div class="note ok" id="skyGuideText" style="margin-top:8px;">جاري حساب اتجاه الهدف...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📡 الإحداثيات السماوية الحالية</span></div>
+        <div class="grid-3">
+          <div class="stat"><div class="stat-label">السمت المصحّح</div><div class="stat-num" id="skyAzVal">--°</div></div>
+          <div class="stat"><div class="stat-label">الارتفاع (الميل)</div><div class="stat-num" id="skyAltVal">--°</div></div>
+          <div class="stat"><div class="stat-label">الوقت النجمي LST</div><div class="stat-num" id="skyLstVal">--:--</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="stat"><div class="stat-label">المطلع المستقيم (RA)</div><div class="stat-num" id="skyRaVal">--</div></div>
+          <div class="stat"><div class="stat-label">الميل الاستوائي (Dec)</div><div class="stat-num" id="skyDecVal">--</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: COMPASS & QIBLA CALIBRATION ==================== -->
+  <section id="tab-compass" class="tab-panel">
+    <div class="tab-opaque">
+      <div class="card">
+        <div class="card-title">
+          <span>🧭 البوصلة الفلكية والقبلة (شمال حقيقي + معايرة)</span>
+          <span class="badge" id="compSrcBadge">حساس: بانتظار التفعيل</span>
+        </div>
+
+        <canvas id="compassCanvas" class="compass-canvas" width="280" height="280"></canvas>
+
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="stat"><div class="stat-label">قراءة الهاتف</div><div class="stat-num" id="cRawVal">--°</div></div>
+          <div class="stat"><div class="stat-label">التصحيح المحفوظ</div><div class="stat-num" style="color:var(--warn);" id="cOffVal">0.0°</div></div>
+          <div class="stat"><div class="stat-label">الاتجاه المصحّح</div><div class="stat-num" style="color:var(--ok);" id="cCorrVal">--°</div></div>
+          <div class="stat"><div class="stat-label">🕋 زاوية القبلة</div><div class="stat-num" style="color:var(--qibla);" id="cQiblaVal">--°</div></div>
+        </div>
+
+        <div class="note qibla" id="qiblaInfoBox" style="margin-top:8px;">
+          🕋 <b>بيانات القبلة:</b> فعّل الموقع الجغرافي (GPS) أو أدخل إحداثياتك أدناه لحساب زاوية القبلة والمسافة إلى مكة المكرمة بدقة عالية.
+        </div>
+      </div>
+
+      <!-- Error Detection & Auto-Calibration -->
+      <div class="card">
+        <div class="card-title"><span>🛠️ اكتشاف مقدار خطأ البوصلة وتصحيحه تلقائياً</span></div>
+        <div class="control-row">
+          <label style="font-size:12px;color:var(--muted);">1. اختر المرجع الذي تعرف اتجاهه الحقيقي الآن:</label>
+          <select id="selCalRef">
+            <option value="QIBLA">🕋 القبلة (مكة المكرمة) — الأسهل في أي وقت ومكان!</option>
+            <option value="POLARIS">⭐ النجم القطبي (الشمال الحقيقي = 0°)</option>
+            <option value="MOON">🌙 القمر (بحسب موقعه الفلكي الآن)</option>
+            <option value="SUN">☀️ الشمس (بحسب موقعها الفلكي الآن)</option>
+            <option value="MANUAL">🎯 اتجاه معروف يدوياً (مثلاً من تطبيق خرائط/مسجد)</option>
+          </select>
+        </div>
+        <div id="manualRefWrap" style="display:none;margin-bottom:8px;">
+          <label style="font-size:11px;color:var(--muted);">أدخل الزاوية الحقيقية للمرجع (0° شمال، 90° شرق، 180° جنوب، 270° غرب):</label>
+          <input type="number" id="inpManualRef" min="0" max="360" step="0.1" value="180">
+        </div>
+        <div class="note" id="calRefHint" style="margin-bottom:8px;">
+          وجّه أعلى الهاتف أفقياً نحو <b>اتجاه القبلة المعروف لديك</b> (مثلاً اتجاه المحراب أو القبلة في منزلك)، ثم اضغط الزر أدناه ليحسب التطبيق مقدار خطأ بوصلة هاتفك ويصححه فوراً.
+        </div>
+        <button class="btn btn-qibla btn-full" id="btnAutoCalibrate" style="margin-bottom:8px;">
+          ✅ احسب خطأ البوصلة وصحّحه الآن
+        </button>
+        <div class="note warn" id="calResultBox" style="display:none;"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+
+        <div class="control-row">
+          <div class="control-head">
+            <span>تعديل خطأ البوصلة يدوياً (Offset)</span>
+            <span class="control-val" id="valOffsetSlider">0.0°</span>
+          </div>
+          <input type="range" id="rngOffset" min="-180" max="180" step="0.5" value="0">
+        </div>
+        <div class="grid-3">
+          <button class="btn btn-sm btn-warn" id="btnFlip180">🔄 قلب +180°</button>
+          <button class="btn btn-sm" id="btnEnableSensors">📡 تفعيل الحساسات</button>
+          <button class="btn btn-sm btn-err" id="btnResetOffset">↺ تصفير الخطأ</button>
+        </div>
+      </div>
+
+      <!-- GPS Location Card -->
+      <div class="card">
+        <div class="card-title">
+          <span>📍 الموقع الجغرافي (GPS)</span>
+          <button class="btn btn-sm btn-primary" id="btnGetGps">تحديث GPS</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);">خط العرض (Latitude):</label>
+            <input type="number" id="inpLat" step="0.0001" value="33.4586">
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);">خط الطول (Longitude):</label>
+            <input type="number" id="inpLon" step="0.0001" value="36.2326">
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;font-size:12px;">
+          <span id="gpsStatusLbl" style="color:var(--muted);">الموقع الافتراضي (يمكنك التحديث عبر GPS أو التعديل يدوياً)</span>
+          <button class="btn btn-sm" id="btnApplyCoords">حفظ الإحداثيات</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: MONITOR & LOGS ==================== -->
+  <section id="tab-monitor" class="tab-panel">
+    <div class="tab-opaque">
+      <!-- Vibration & Angle Lock -->
+      <div class="card">
+        <div class="card-title">
+          <span>📈 مراقب الاهتزاز وثبات حركة الهاتف</span>
+          <span class="badge" id="lockStateBadge">غير مقفل</span>
+        </div>
+        <canvas id="vibCanvas" class="vib-canvas" width="600" height="110"></canvas>
+        <div class="grid-3" style="margin-top:8px;">
+          <div class="stat"><div class="stat-label">شدة الاهتزاز (m/s²)</div><div class="stat-num" id="mVibVal">0.000</div></div>
+          <div class="stat"><div class="stat-label">انحراف الزاوية</div><div class="stat-num" id="mDriftVal">0.0°</div></div>
+          <div class="stat"><div class="stat-label">حالة الثبات</div><div class="stat-num" id="mStabVal" style="color:var(--ok);">ممتاز</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);">حد التنبيه للانحراف (درجة):</label>
+            <input type="number" id="inpDriftLimit" min="0.2" max="15" step="0.2" value="1.5">
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);">حساسية الاهتزاز (m/s²):</label>
+            <input type="number" id="inpVibLimit" min="0.05" max="2" step="0.05" value="0.25">
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="btn btn-primary" id="btnLockAngle">🔒 تثبيت زاوية التصوير الحالية</button>
+          <button class="btn" id="btnUnlockAngle">🔓 إلغاء التثبيت</button>
+        </div>
+        <div class="note" id="lockInfoNote" style="margin-top:6px;">اضغط "تثبيت زاوية التصوير" بعد توجيه الحامل الثلاثي نحو المجرة لاكتشاف أي اختلال في حركة الهاتف أثناء التصوير المتتابع.</div>
+      </div>
+
+      <!-- Moon & Darkness + 500/NPF Rule -->
+      <div class="card">
+        <div class="card-title"><span>🌙 حالة القمر والظلام + حاسبة Vivo V23e</span></div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <div class="stat"><div class="stat-label">إضاءة القمر</div><div class="stat-num" id="moonIllumVal">--%</div></div>
+          <div class="stat"><div class="stat-label">ارتفاع القمر</div><div class="stat-num" id="moonAltVal">--°</div></div>
+          <div class="stat"><div class="stat-label">تقييم السماء</div><div class="stat-num" id="skyQualVal">--</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="stat">
+            <div class="stat-label">العدسة الأساسية V23e (26mm f/1.8)</div>
+            <div class="stat-num" style="font-size:12px;color:var(--accent);">قاعدة 500: 19s | NPF: 11-15s</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">العدسة الواسعة V23e (16mm f/2.2)</div>
+            <div class="stat-num" style="font-size:12px;color:var(--accent);">قاعدة 500: 31s | NPF: 20-25s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session Log & Export -->
+      <div class="card">
+        <div class="card-title">
+          <span>📋 سجل اللقطات وبيانات الجلسة (<span id="logCount">0</span>)</span>
+          <button class="btn btn-sm btn-err" id="btnClearLog">مسح</button>
+        </div>
+        <div class="log-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>النوع</th><th>الوقت</th><th>الغالق</th><th>ISO</th><th>السمت</th><th>الارتفاع</th><th>الثبات</th>
+              </tr>
+            </thead>
+            <tbody id="logTbody">
+              <tr><td colspan="8" style="color:var(--muted);padding:14px;">لا توجد لقطات مسجلة بعد.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <button class="btn btn-primary" id="btnExportCsv">⬇️ تصدير التقرير CSV</button>
+          <button class="btn" id="btnExportJson">⬇️ تصدير البيانات JSON</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" data-tab="camera"><span class="nav-icon">📷</span><span>الكاميرا</span></button>
+  <button class="nav-btn" data-tab="skymap"><span class="nav-icon">🌌</span><span>الخارطة</span></button>
+  <button class="nav-btn" data-tab="compass"><span class="nav-icon">🕋</span><span>البوصلة والقبلة</span></button>
+  <button class="nav-btn" data-tab="monitor"><span class="nav-icon">📈</span><span>المراقب</span></button>
+</nav>
+
+<!-- Permissions & Hardware Diagnostics Modal -->
+<div class="modal" id="permModal">
+  <div class="modal-box">
+    <div class="card-title" style="margin-bottom:10px;">
+      <span>🔓 تشخيص العتاد والأذونات (Camera2)</span>
+      <button class="btn btn-sm" id="btnClosePerm">✕ إغلاق</button>
+    </div>
+    <button class="btn btn-primary btn-full" id="btnRequestAllPerms" style="margin-bottom:10px;">
+      🔓 طلب جميع الأذونات وتشغيل Camera2
+    </button>
+    <div id="diagList"></div>
+    <div class="note ok" id="diagAdvice">جاري فحص بيئة التشغيل...</div>
+  </div>
+</div>
+
+<!-- Blackout Screen Overlay -->
+<div class="blackout" id="blackoutOverlay">
+  <div style="font-size:36px;margin-bottom:12px;">🌙</div>
+  <div style="font-size:16px;font-weight:700;margin-bottom:6px;">وضع تعتيم الشاشة (توفير البطارية ومنع التلوث الضوئي)</div>
+  <div id="blackoutStatus" style="font-size:13px;margin-bottom:18px;">التصوير مستمر في الخلفية...</div>
+  <div style="font-size:12px;opacity:0.75;">انقر مرتين بسرعة على الشاشة لإيقاظها</div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+<canvas id="captureCanvas" style="display:none;"></canvas>
+
+<script>
+(function(){
+'use strict';
+
+/* ==================== NATIVE BRIDGE DETECTION ==================== */
+const bridge = window.NativeCamera2Bridge || null;
+const isNativeApk = !!(bridge && typeof bridge.isNativeApk === 'function' && bridge.isNativeApk());
+
+/* ==================== STATE ==================== */
+const SHUTTER_STEPS = [
+  {label:'1/100s', sec:0.01}, {label:'1/50s', sec:0.02}, {label:'1/25s', sec:0.04},
+  {label:'1/10s', sec:0.1},   {label:'1/4s', sec:0.25},  {label:'0.5s', sec:0.5},
+  {label:'1.0s', sec:1},      {label:'2.0s', sec:2},     {label:'4.0s', sec:4},
+  {label:'8.0s', sec:8},      {label:'10.0s', sec:10},   {label:'15.0s', sec:15},
+  {label:'20.0s', sec:20},    {label:'25.0s', sec:25},   {label:'32.0s', sec:32},
+  {label:'Bulb 60s', sec:60}
+];
+
+const KAABA = { lat: 21.422487, lon: 39.826206 };
+
+const state = {
+  // WebRTC fallback
+  stream: null,
+  track: null,
+  capabilities: {},
+
+  // Native Camera2
+  activeTab: 'camera',
+  nativeCamStreaming: false,
+  nativeCamInfo: null,
+  nativePermissions: { camera: false, location: false },
+  nativeSensorsActive: false,
+  declinationDeg: 0,
+  magAccuracy: 2,
+  selectedCameraId: '',
+  pendingCaptureResolve: null,
+  customMaxShutterSec: null,
+  lastRectKey: '',
+  lastHistData: null,
+
+  // Viewfinder controls
+  simMode: false,
+  loupeOn: false,
+  loupeZoom: 4,
+  gridOn: false,
+  shutterIdx: 11,
+  iso: 1600,
+  focus: 100,
+  ev: 0,
+  zoom: 1,
+  wb: 4200,
+  sat: 100,
+  con: 100,
+  bri: 100,
+  rGain: 1,
+  gGain: 1,
+  bGain: 1,
+  rawBypass: false,
+
+  // Location
+  lat: parseFloat(localStorage.getItem('astro_lat')) || 33.4586,
+  lon: parseFloat(localStorage.getItem('astro_lon')) || 36.2326,
+  altM: 0,
+  gpsAcquired: false,
+
+  // Orientation & Compass
+  rawHeading: null,
+  compassOffset: parseFloat(localStorage.getItem('astro_comp_offset')) || 0,
+  invertPitch: localStorage.getItem('astro_inv_pitch') === '1',
+  compassSource: 'غير مفعل',
+  pitch: 35,
+  roll: 0,
+  rawAlpha: null,
+  rawBeta: null,
+  rawGamma: null,
+
+  // SkyMap
+  skyAR: true,
+  skyFov: true,
+  manualAz: 180,
+  manualAlt: 35,
+
+  // Vibration & Lock
+  vibHistory: new Array(90).fill(0),
+  vibCurrent: 0,
+  locked: false,
+  lockAz: 0,
+  lockAlt: 0,
+  lockRoll: 0,
+  currentDrift: 0,
+  isShaken: false,
+
+  // Sequence
+  seqRunning: false,
+  seqTimer: null,
+  seqDone: 0,
+  seqTotal: 0,
+  logs: []
+};
+
+const $ = id => document.getElementById(id);
+
+let toastTimer = null;
+function showToast(msg, isWarn){
+  const el = $('toastBox');
+  el.textContent = msg;
+  el.className = 'toast show' + (isWarn ? ' warn' : '');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+}
+
+function getEffectiveShutter(){
+  if(state.customMaxShutterSec !== null){
+    return { label: `MAX ${state.customMaxShutterSec.toFixed(1)}s`, sec: state.customMaxShutterSec };
+  }
+  return SHUTTER_STEPS[state.shutterIdx];
+}
+
+/* ==================== NATIVE PREVIEW CUTOUT SYNC ==================== */
+function shouldShowNativePreview(){
+  if(!isNativeApk || state.simMode || state.activeTab !== 'camera') return false;
+  if($('permModal').classList.contains('show')) return false;
+  if($('blackoutOverlay').classList.contains('show')) return false;
+  return state.nativeCamStreaming;
+}
+
+function syncNativePreviewRect(force){
+  if(!isNativeApk || typeof bridge.updatePreviewRect !== 'function') return;
+  const active = shouldShowNativePreview();
+  document.documentElement.classList.toggle('native-cam-live', active);
+  document.body.classList.toggle('native-cam-live', active);
+
+  const vf = $('vfBox');
+  const rect = vf.getBoundingClientRect();
+  const hdrBottom = $('appHeader').getBoundingClientRect().bottom;
+  const navTop = $('bottomNav').getBoundingClientRect().top;
+  const visible = active && rect.width > 4 && rect.height > 4 && rect.bottom > hdrBottom && rect.top < navTop;
+  const dpr = window.devicePixelRatio || 1;
+  const key = `${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.width)},${Math.round(rect.height)},${dpr.toFixed(2)},${visible}`;
+  if(force || key !== state.lastRectKey){
+    state.lastRectKey = key;
+    try{
+      bridge.updatePreviewRect(rect.left, rect.top, rect.width, rect.height, dpr, visible);
+    }catch(e){}
+  }
+}
+
+window.addEventListener('scroll', () => syncNativePreviewRect(false), {passive:true});
+window.addEventListener('resize', () => syncNativePreviewRect(true));
+
+/* ==================== MATH & ASTRONOMY ENGINE ==================== */
+const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
+function norm360(a){ return ((a % 360) + 360) % 360; }
+function norm180(a){ let d = norm360(a); return d > 180 ? d - 360 : d; }
+
+function getCorrectedHeading(){
+  if(state.rawHeading === null) return norm360(state.manualAz);
+  return norm360(state.rawHeading + state.compassOffset);
+}
+
+function computeQibla(latDeg, lonDeg){
+  const phi1 = latDeg * D2R, lam1 = lonDeg * D2R;
+  const phi2 = KAABA.lat * D2R, lam2 = KAABA.lon * D2R;
+  const dLam = lam2 - lam1;
+  const y = Math.sin(dLam);
+  const x = Math.cos(phi1) * Math.tan(phi2) - Math.sin(phi1) * Math.cos(dLam);
+  const bearing = norm360(Math.atan2(y, x) * R2D);
+
+  const dPhi = phi2 - phi1;
+  const a = Math.sin(dPhi/2)**2 + Math.cos(phi1)*Math.cos(phi2)*Math.sin(dLam/2)**2;
+  const distKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return { bearing, distKm };
+}
+
+function julianDate(date){ return date.getTime() / 86400000 + 2440587.5; }
+function getLSTDeg(date, lonDeg){
+  const d = julianDate(date) - 2451545.0;
+  return norm360(280.46061837 + 360.98564736629 * d + lonDeg);
+}
+
+function raDecToAltAz(raDeg, decDeg, latDeg, lstDeg){
+  const ha = (lstDeg - raDeg) * D2R;
+  const dec = decDeg * D2R, lat = latDeg * D2R;
+  const sinAlt = Math.sin(dec)*Math.sin(lat) + Math.cos(dec)*Math.cos(lat)*Math.cos(ha);
+  const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+  const cosAz = (Math.sin(dec) - Math.sin(alt)*Math.sin(lat)) / (Math.cos(alt)*Math.cos(lat) + 1e-9);
+  let az = Math.acos(Math.max(-1, Math.min(1, cosAz))) * R2D;
+  if(Math.sin(ha) > 0) az = 360 - az;
+  return { alt: alt * R2D, az: norm360(az) };
+}
+
+function altAzToRaDec(altDeg, azDeg, latDeg, lstDeg){
+  const alt = altDeg * D2R, az = azDeg * D2R, lat = latDeg * D2R;
+  const sinDec = Math.sin(alt)*Math.sin(lat) + Math.cos(alt)*Math.cos(lat)*Math.cos(az);
+  const dec = Math.asin(Math.max(-1, Math.min(1, sinDec)));
+  const cosH = (Math.sin(alt) - Math.sin(lat)*sinDec) / (Math.cos(lat)*Math.cos(dec) + 1e-9);
+  let h = Math.acos(Math.max(-1, Math.min(1, cosH))) * R2D;
+  if(Math.sin(az) > 0) h = 360 - h;
+  return { raDeg: norm360(lstDeg - h), decDeg: dec * R2D };
+}
+
+function formatRA(deg){
+  const hrs = norm360(deg) / 15;
+  return `${String(Math.floor(hrs)).padStart(2,'0')}h ${String(Math.floor((hrs%1)*60)).padStart(2,'0')}m`;
+}
+function formatDec(deg){
+  const s = deg >= 0 ? '+' : '-';
+  const a = Math.abs(deg);
+  return `${s}${String(Math.floor(a)).padStart(2,'0')}°${String(Math.floor((a%1)*60)).padStart(2,'0')}'`;
+}
+
+function getSunPos(date){
+  const d = julianDate(date) - 2451545.0;
+  const g = norm360(357.529 + 0.98560028 * d) * D2R;
+  const q = norm360(280.459 + 0.98564736 * d);
+  const L = norm360(q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2*g)) * D2R;
+  const e = (23.439 - 0.00000036 * d) * D2R;
+  return {
+    ra: norm360(Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)) * R2D),
+    dec: Math.asin(Math.sin(e)*Math.sin(L)) * R2D
+  };
+}
+
+function getMoonPos(date){
+  const d = julianDate(date) - 2451545.0;
+  const L = norm360(218.316 + 13.176396 * d) * D2R;
+  const M = norm360(134.963 + 13.064993 * d) * D2R;
+  const F = norm360(93.272 + 13.229350 * d) * D2R;
+  const lon = L + (6.289 * Math.sin(M)) * D2R;
+  const lat = (5.128 * Math.sin(F)) * D2R;
+  const e = 23.439 * D2R;
+  const dec = Math.asin(Math.sin(lat)*Math.cos(e) + Math.cos(lat)*Math.sin(e)*Math.sin(lon)) * R2D;
+  const ra = norm360(Math.atan2(Math.sin(lon)*Math.cos(e) - Math.tan(lat)*Math.sin(e), Math.cos(lon)) * R2D);
+  const sun = getSunPos(date);
+  const cosPhi = Math.sin(sun.dec*D2R)*Math.sin(dec*D2R) + Math.cos(sun.dec*D2R)*Math.cos(dec*D2R)*Math.cos((sun.ra - ra)*D2R);
+  return { ra, dec, illum: Math.round(((1 - cosPhi) / 2) * 100) };
+}
+
+/* ==================== STAR CATALOG (OFFLINE) ==================== */
+const STARS = [
+  ['الشعرى اليمانية', 6.752, -16.716, -1.46, '#cce8ff'],
+  ['سهيل', 6.399, -52.695, -0.74, '#fff4dc'],
+  ['السماك الرامح', 14.261, 19.182, -0.05, '#ffd099'],
+  ['النسر الواقع', 18.615, 38.783, 0.03, '#d6ebff'],
+  ['العيوق', 5.278, 45.998, 0.08, '#fff0c2'],
+  ['رجل الجبار', 5.242, -8.201, 0.13, '#cfe6ff'],
+  ['الشعرى الشامية', 7.655, 5.225, 0.34, '#fff8e8'],
+  ['منكب الجوزاء', 5.919, 7.407, 0.42, '#ffb380'],
+  ['النسر الطائر', 19.846, 8.868, 0.76, '#eef6ff'],
+  ['الدبران', 4.598, 16.509, 0.86, '#ffbb80'],
+  ['قلب العقرب', 16.490, -26.432, 0.96, '#ff8d66'],
+  ['السماك الأعزل', 13.420, -11.161, 0.97, '#c8e2ff'],
+  ['رأس التوأم المؤخر', 7.755, 28.026, 1.14, '#ffd9a8'],
+  ['فم الحوت', 22.960, -29.622, 1.16, '#e8f3ff'],
+  ['ذنب الدجاجة', 20.690, 45.280, 1.25, '#e6f2ff'],
+  ['قلب الأسد', 10.139, 11.967, 1.35, '#d4e8ff'],
+  ['رأس التوأم المقدم', 7.576, 31.888, 1.58, '#e6f1ff'],
+  ['المرزم', 5.419, 6.349, 1.64, '#cde3ff'],
+  ['النطح', 5.438, 28.607, 1.65, '#d8ebff'],
+  ['النظام (الجبار)', 5.603, -1.201, 1.69, '#cde4ff'],
+  ['النطاق (الجبار)', 5.679, -1.942, 1.77, '#cde4ff'],
+  ['المنطقة (الجبار)', 5.533, -0.299, 2.23, '#cde4ff'],
+  ['سيف (الجبار)', 5.796, -9.669, 2.09, '#d4e8ff'],
+  ['الإلية (الدب الأكبر)', 12.900, 55.959, 1.77, '#e8f2ff'],
+  ['الدبة (الدب الأكبر)', 11.062, 61.751, 1.79, '#ffdca8'],
+  ['القائد (الدب الأكبر)', 13.792, 49.313, 1.86, '#cfe5ff'],
+  ['المراق (الدب الأكبر)', 11.030, 56.382, 2.37, '#e6f0ff'],
+  ['الفخذة', 11.897, 53.694, 2.44, '#e6f0ff'],
+  ['المغرز', 12.257, 57.032, 3.31, '#e6f0ff'],
+  ['المئزر', 13.398, 54.925, 2.27, '#e6f0ff'],
+  ['النجم القطبي', 2.530, 89.264, 1.98, '#fff4d4'],
+  ['الشولة (العقرب)', 17.560, -37.103, 1.62, '#cce4ff'],
+  ['السرغس', 17.622, -42.997, 1.87, '#fff2d6'],
+  ['جبهة العقرب', 16.005, -22.621, 2.32, '#cfe4ff'],
+  ['ذات الكرسي α', 0.675, 56.537, 2.23, '#ffd29e'],
+  ['ذات الكرسي β', 0.153, 59.149, 2.27, '#fff5db'],
+  ['ذات الكرسي γ', 0.945, 60.716, 2.47, '#cfe4ff'],
+  ['ذات الكرسي δ', 1.430, 60.235, 2.68, '#e6f1ff'],
+  ['ذات الكرسي ε', 1.906, 63.670, 3.38, '#d4e7ff'],
+  ['قوس أستراليس', 18.402, -34.384, 1.85, '#d6ebff'],
+  ['نونكي (القوس)', 18.921, -26.296, 2.02, '#cde3ff'],
+  ['صدر الدجاجة', 20.370, 40.256, 2.20, '#fff6df'],
+  ['جناح الدجاجة', 20.770, 33.970, 2.46, '#ffd6a3'],
+  ['منقار الدجاجة', 19.512, 27.959, 3.08, '#ffd299'],
+  ['ذنب الأسد', 11.817, 14.572, 2.14, '#e6f1ff'],
+  ['الجباه (الأسد)', 10.333, 19.841, 2.08, '#ffd39b'],
+  ['سرة الفرس', 0.139, 29.090, 2.06, '#d8ebff'],
+  ['المرفق', 3.405, 49.861, 1.79, '#fff3d6'],
+  ['الغول', 3.136, 40.955, 2.12, '#d8ebff'],
+  ['رأس الحواء', 17.582, 12.560, 2.08, '#e8f1ff'],
+  ['الكوكب', 14.845, 74.155, 2.08, '#ffc58f'],
+  ['الذئخ', 16.580, 61.514, 2.74, '#ffd9a8'],
+  ['الضفدع الثاني', 0.726, -17.986, 2.04, '#ffd59c']
+];
+
+const CONST_LINES = [
+  [7,18],[18,21],[21,20],[20,19],[19,22],[22,5],[5,21],[7,19],
+  [24,26],[26,27],[27,28],[28,23],[23,29],[29,25],[28,24],
+  [35,34],[34,36],[36,37],[37,38],
+  [14,41],[41,43],[42,41],
+  [33,10],[10,32],[32,31]
+];
+
+const MILKY_WAY = [
+  [17.76, -29.0], [18.3, -22.0], [19.0, -10.0], [19.7, 5.0], [20.3, 25.0],
+  [20.8, 42.0], [21.8, 53.0], [23.3, 60.0], [1.0, 62.0], [3.0, 56.0],
+  [5.0, 40.0], [6.0, 20.0], [6.8, 0.0], [7.5, -20.0], [8.5, -40.0],
+  [11.0, -60.0], [14.0, -61.0], [16.5, -46.0], [17.76, -29.0]
+];
+
+const GALACTIC_CORE = { ra: 17.761 * 15, dec: -29.007 };
+
+/* ==================== CAMERA & NATIVE CALLBACKS ==================== */
+function showCamBanner(msg, cls){
+  const el = $('camDiagBanner');
+  el.style.display = 'block';
+  el.className = 'note ' + (cls || '');
+  el.innerHTML = msg;
+}
+
+window.onNativeCameraInfo = function(raw){
+  try{
+    const info = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    state.nativeCamInfo = info;
+    if(info.cameraId) state.selectedCameraId = info.cameraId;
+
+    const maxS = Number(info.maxExpSec) || 0;
+    const minS = Number(info.minExpSec) || 0;
+    const rawCapTxt = info.supportsRaw ? `RAW ${info.rawSize}` : `JPEG ${info.jpegSize}`;
+    $('hwCapBadge').textContent = `${info.hwLevel} • ${rawCapTxt}`;
+
+    if(info.minIso && info.maxIso){
+      $('rngIso').min = Math.max(50, info.minIso);
+      $('rngIso').max = Math.max(info.minIso + 100, info.maxIso);
+      if(state.iso < info.minIso) state.iso = info.minIso;
+      if(state.iso > info.maxIso) state.iso = info.maxIso;
+      $('rngIso').value = state.iso;
+      updateHudLabels();
+    }
+    if(info.maxZoom && info.maxZoom >= 1){
+      $('rngZoom').max = Math.min(12, info.maxZoom).toFixed(1);
+    }
+
+    if(maxS > 0){
+      const btnMax = $('btnMaxShutter');
+      btnMax.style.display = 'inline-block';
+      btnMax.textContent = `⚡ أقصى غالق (${maxS.toFixed(1)}s)`;
+      $('shutterHwNote').innerHTML =
+        `📡 <b>كشف عتاد Camera2 الحقيقي (عدسة #${info.cameraId || '0'} • ${info.hwLevel}):</b> ` +
+        `الغالق المسموح به للمستشعر من <b>1/${Math.round(1/Math.max(minS,0.00001))}s</b> حتى <b>${maxS.toFixed(2)} ثانية</b> ` +
+        `• ISO <b>${info.minIso}–${info.maxIso}</b> • RAW DNG: <b>${info.supportsRaw ? 'مدعوم ✅ ' + info.rawSize : 'غير متاح في هذه العدسة'}</b>.`;
+    }
+
+    if(Array.isArray(info.availableCameras) && info.availableCameras.length > 0){
+      $('lensSelectWrap').style.display = 'block';
+      const sel = $('lensSelect');
+      sel.innerHTML = '';
+      info.availableCameras.forEach(cam => {
+        const opt = document.createElement('option');
+        opt.value = cam.id;
+        opt.textContent = cam.label;
+        if(cam.id === info.cameraId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    renderDiagnostics();
+  }catch(e){}
+};
+
+window.onNativeCameraState = function(st, message){
+  if(st === 'streaming'){
+    state.nativeCamStreaming = true;
+    state.simMode = false;
+    $('simCanvas').style.display = 'none';
+    $('hudCamMode').textContent = message || 'Camera2 بث مباشر';
+    showCamBanner(`✅ ${message}`, 'ok');
+    syncNativePreviewRect(true);
+    applyCameraConstraints();
+  } else if(st === 'opening'){
+    $('hudCamMode').textContent = message || 'جاري الفتح...';
+  } else if(st === 'stopped'){
+    state.nativeCamStreaming = false;
+    $('hudCamMode').textContent = message || 'الكاميرا: متوقفة';
+    syncNativePreviewRect(true);
+  } else if(st === 'permission_denied'){
+    state.nativeCamStreaming = false;
+    $('hudCamMode').textContent = 'بانتظار إذن الكاميرا';
+    showCamBanner('⚠️ يرجى منح إذن الكاميرا من نافذة النظام أو زر "🔓 العتاد".', 'warn');
+    syncNativePreviewRect(true);
+  } else if(st === 'error'){
+    state.nativeCamStreaming = false;
+    $('hudCamMode').textContent = 'خطأ Camera2';
+    showCamBanner(`❌ ${message}`, 'warn');
+    syncNativePreviewRect(true);
+  }
+};
+
+window.onNativeCaptureProgress = function(elapsedSec, totalSec, phase){
+  const banner = $('vfExpBanner');
+  banner.classList.add('show');
+  $('vfExpPhase').textContent = `⏳ ${phase}`;
+  $('vfExpTimer').textContent = `${elapsedSec.toFixed(1)} / ${totalSec.toFixed(1)}s`;
+  const msg = `${phase}: ${elapsedSec.toFixed(1)} / ${totalSec.toFixed(1)} ثانية`;
+  if(state.seqRunning){
+    $('seqMsg').textContent = `📸 إطار ${state.seqDone + 1}/${state.seqTotal} — ${msg}`;
+  } else {
+    $('seqMsg').textContent = `📸 ${msg}`;
+  }
+  $('blackoutStatus').textContent = $('seqMsg').textContent;
+};
+
+window.onNativeCaptureComplete = function(raw){
+  $('vfExpBanner').classList.remove('show');
+  let res;
+  try{ res = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+  catch(e){ res = { success:false, error:'تعذر قراءة رد Camera2' }; }
+  if(res.success){
+    const mb = res.bytes ? ` (${(res.bytes/1048576).toFixed(1)} MB)` : '';
+    showToast(`✅ تم الحفظ: ${res.filename}${mb}`);
+  } else if(!res.cancelled){
+    showToast(`❌ ${res.error || 'فشل الالتقاط'}`, true);
+  }
+  if(state.pendingCaptureResolve){
+    const fn = state.pendingCaptureResolve;
+    state.pendingCaptureResolve = null;
+    fn(res);
+  }
+};
+
+window.onNativeHistogram = function(rBins, gBins, bBins){
+  if(!shouldShowNativePreview()) return;
+  drawHistogramBins(rBins, gBins, bBins);
+};
+
+window.onNativeLoupeFrame = function(dataUrl, sharpness){
+  if(!state.loupeOn || !shouldShowNativePreview()) return;
+  $('loupeCanvas').style.display = 'none';
+  const img = $('loupeImg');
+  img.style.display = 'block';
+  img.src = dataUrl;
+  $('sharpScoreLbl').textContent = `الحدة: ${sharpness}`;
+  const pct = Math.min(100, sharpness / 1.8);
+  $('sharpFill').style.width = pct + '%';
+  $('sharpFill').style.background = pct > 55 ? 'var(--ok)' : (pct > 25 ? 'var(--warn)' : 'var(--err)');
+};
+
+window.onNativePermissionsResult = function(perms){
+  state.nativePermissions = perms || {camera:false, location:false};
+  renderDiagnostics();
+};
+
+window.onNativeOrientation = function(azTrue, altDeg, rollDeg, declDeg, src, acc){
+  state.nativeSensorsActive = true;
+  state.rawHeading = azTrue;
+  state.pitch = Math.max(-90, Math.min(90, state.invertPitch ? -altDeg : altDeg));
+  state.roll = Math.max(-90, Math.min(90, rollDeg));
+  state.declinationDeg = declDeg;
+  state.magAccuracy = acc;
+  state.compassSource = src;
+  const accLabels = ['غير موثوق ⚠', 'منخفضة ⚠', 'متوسطة', 'عالية ✓'];
+  $('compSrcBadge').textContent = `${src} • دقة: ${accLabels[acc] || acc}`;
+  const dbg = $('sensorDebugLbl');
+  if(dbg){
+    dbg.textContent = `شمال حقيقي (انحراف ${declDeg >= 0 ? '+' : ''}${declDeg.toFixed(1)}°) | ارتفاع: ${state.pitch.toFixed(1)}° | دقة: ${accLabels[acc] || acc}`;
+  }
+  updateStability();
+};
+
+window.onNativeMotion = function(vibMs2){
+  state.vibCurrent = vibMs2;
+  state.vibHistory.push(vibMs2);
+  if(state.vibHistory.length > 90) state.vibHistory.shift();
+  updateStability();
+};
+
+window.onNativeLocation = function(lat, lon, altM, accM, provider){
+  state.lat = lat;
+  state.lon = lon;
+  state.altM = altM || 0;
+  state.gpsAcquired = true;
+  localStorage.setItem('astro_lat', lat);
+  localStorage.setItem('astro_lon', lon);
+  $('inpLat').value = lat.toFixed(5);
+  $('inpLon').value = lon.toFixed(5);
+  $('gpsStatusLbl').textContent = `✅ ${provider} بدقة ±${Math.round(accM)}م`;
+  updateQiblaUI();
+  updateMoonUI();
+};
+
+window.onAndroidBackPressed = function(){
+  if($('blackoutOverlay').classList.contains('show')){
+    $('blackoutOverlay').classList.remove('show');
+    syncNativePreviewRect(true);
+    return true;
+  }
+  if($('permModal').classList.contains('show')){
+    $('permModal').classList.remove('show');
+    syncNativePreviewRect(true);
+    return true;
+  }
+  return false;
+};
+
+/* ==================== CAMERA START/STOP/CONSTRAINTS ==================== */
+async function startCamera(deviceId){
+  state.simMode = false;
+  $('simCanvas').style.display = 'none';
+
+  if(isNativeApk){
+    stopCamera(false);
+    $('hudCamMode').textContent = 'جاري تشغيل Camera2...';
+    const targetId = deviceId || state.selectedCameraId || '';
+    bridge.startCamera(targetId);
+    return true;
+  }
+
+  // Browser WebRTC fallback
+  stopCamera(false);
+  $('camVideo').style.display = 'block';
+  $('hudCamMode').textContent = 'جاري طلب إذن الكاميرا...';
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $('hudCamMode').textContent = 'الكاميرا غير مدعومة في المتصفح';
+    showCamBanner('❌ هذا المتصفح لا يدعم WebRTC. افتح ملف APK أو استخدم زر كاميرا الهاتف الأصلية.', 'warn');
+    return false;
+  }
+  const attempts = deviceId
+    ? [{ video: { deviceId:{exact:deviceId}, width:{ideal:4096}, height:{ideal:3072} }, audio:false }, { video:{deviceId:{exact:deviceId}}, audio:false }]
+    : [{ video:{facingMode:{exact:'environment'}, width:{ideal:4096}, height:{ideal:3072}}, audio:false }, { video:{facingMode:'environment'}, audio:false }, { video:true, audio:false }];
+  let lastErr = null;
+  for(const constraints of attempts){
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      state.stream = stream;
+      state.track = stream.getVideoTracks()[0];
+      const video = $('camVideo');
+      video.srcObject = stream;
+      await video.play();
+      const s = state.track.getSettings ? state.track.getSettings() : {};
+      $('hudCamMode').textContent = `بث حي ${s.width||''}×${s.height||''}`;
+      showCamBanner('✅ تم تشغيل كاميرا المتصفح.', 'ok');
+      return true;
+    }catch(e){ lastErr = e; }
+  }
+  showCamBanner(`❌ تعذر تشغيل الكاميرا (${lastErr ? lastErr.message : 'غير معروف'})`, 'warn');
+  return false;
+}
+
+function stopCamera(resetText=true){
+  if(isNativeApk && resetText){
+    try{ bridge.stopCamera(); }catch(e){}
+    state.nativeCamStreaming = false;
+    syncNativePreviewRect(true);
+  }
+  if(state.stream){
+    state.stream.getTracks().forEach(t => t.stop());
+    state.stream = null;
+    state.track = null;
+  }
+  $('camVideo').srcObject = null;
+  if(resetText && !state.simMode) $('hudCamMode').textContent = 'الكاميرا: متوقفة';
+}
+
+function buildParamsObject(){
+  const sh = getEffectiveShutter();
+  return {
+    shutterSec: sh.sec,
+    iso: state.iso,
+    focus: state.focus,
+    ev: state.ev,
+    wbKelvin: state.wb,
+    zoom: state.zoom,
+    rGain: state.rGain,
+    gGain: state.gGain,
+    bGain: state.bGain,
+    rawBypass: state.rawBypass,
+    frameType: $('selFrameType').value
+  };
+}
+
+async function applyCameraConstraints(){
+  updateHudLabels();
+  if(isNativeApk){
+    try{ bridge.setParams(JSON.stringify(buildParamsObject())); }catch(e){}
+    return;
+  }
+  const v = $('camVideo');
+  if(state.rawBypass){
+    v.style.filter = 'none';
+  } else {
+    const wbShift = (state.wb - 4200) / 3800;
+    const sepia = wbShift > 0 ? Math.min(25, wbShift * 20) : 0;
+    const hue = wbShift < 0 ? Math.max(-18, wbShift * 28) : 0;
+    v.style.filter = `brightness(${state.bri}%) contrast(${state.con}%) saturate(${state.sat}%) sepia(${sepia}%) hue-rotate(${hue}deg)`;
+  }
+}
+
+function updateHudLabels(){
+  const sh = getEffectiveShutter();
+  $('valShutter').textContent = sh.label;
+  $('valIso').textContent = state.iso;
+  $('valFocus').textContent = state.focus >= 98 ? '∞ (0.0D)' : `${state.focus}%`;
+  $('valEv').textContent = (state.ev >= 0 ? '+' : '') + state.ev.toFixed(1);
+  $('valZoom').textContent = state.zoom.toFixed(1) + 'x';
+  $('valWb').textContent = state.wb + 'K';
+  $('valSat').textContent = state.sat + '%';
+  $('valCon').textContent = state.con + '%';
+  $('valBri').textContent = state.bri + '%';
+  $('valR').textContent = state.rGain.toFixed(2);
+  $('valG').textContent = state.gGain.toFixed(2);
+  $('valB').textContent = state.bGain.toFixed(2);
+  $('hudShutterInfo').textContent = `الغالق: ${sh.label} | ISO ${state.iso}`;
+}
+
+/* ==================== SIMULATOR, HISTOGRAM & LOUPE ==================== */
+let simStars = [];
+for(let i=0;i<240;i++){
+  simStars.push({
+    x: Math.random(), y: Math.random(),
+    r: Math.random() < 0.12 ? 1.8 : (0.6 + Math.random()*0.9),
+    b: 0.35 + Math.random()*0.65,
+    hue: Math.random() < 0.25 ? '#ffd4a3' : (Math.random() < 0.5 ? '#cfe6ff' : '#ffffff')
+  });
+}
+
+function renderSimulator(){
+  const c = $('simCanvas');
+  if(!state.simMode) return;
+  const ctx = c.getContext('2d');
+  if(c.width !== 640){ c.width = 640; c.height = 480; }
+  const sh = getEffectiveShutter();
+  const shFactor = Math.min(1.6, Math.log2(sh.sec + 1.1) / 3.5 + 0.35);
+  const gain = shFactor * Math.min(1.6, state.iso / 1600) * (state.bri / 100);
+
+  const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
+  grad.addColorStop(0, '#030612'); grad.addColorStop(0.5, '#091229'); grad.addColorStop(1, '#040711');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, c.width, c.height);
+
+  ctx.save(); ctx.translate(c.width*0.52, c.height*0.5); ctx.rotate(-0.62);
+  const mw = ctx.createRadialGradient(0, 0, 10, 0, 0, 260);
+  mw.addColorStop(0, `rgba(255,215,165,${Math.min(0.45, 0.24*gain)})`);
+  mw.addColorStop(0.45, `rgba(110,150,235,${Math.min(0.32, 0.14*gain)})`);
+  mw.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = mw; ctx.scale(2.1, 0.65); ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  const defocus = Math.abs(100 - state.focus) / 14;
+  simStars.forEach(s => {
+    ctx.globalAlpha = Math.min(1, s.b * gain / (1 + defocus*0.35));
+    ctx.fillStyle = s.hue;
+    ctx.beginPath(); ctx.arc(s.x*c.width, s.y*c.height, Math.max(0.6, s.r + defocus*0.7), 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+const sampleCvs = document.createElement('canvas');
+sampleCvs.width = 160; sampleCvs.height = 120;
+const sampleCtx = sampleCvs.getContext('2d', {willReadFrequently:true});
+
+function updateLiveAnalysis(){
+  if(shouldShowNativePreview()){
+    // Native Camera2 streams histogram & loupe frames directly from Kotlin
+    return;
+  }
+  let src = null;
+  if(state.simMode){ renderSimulator(); src = $('simCanvas'); }
+  else if(state.stream && $('camVideo').readyState >= 2){ src = $('camVideo'); }
+  if(!src) return;
+  try{
+    sampleCtx.drawImage(src, 0, 0, 160, 120);
+    drawHistogram(sampleCtx.getImageData(0, 0, 160, 120).data);
+    if(state.loupeOn){
+      $('loupeImg').style.display = 'none';
+      $('loupeCanvas').style.display = 'block';
+      drawFocusLoupe(src);
+    }
+  }catch(e){}
+}
+
+function drawHistogramBins(rBins, gBins, bBins){
+  const c = $('histCanvas');
+  const ctx = c.getContext('2d');
+  let maxV = 1;
+  for(let i=0;i<32;i++) maxV = Math.max(maxV, rBins[i]||0, gBins[i]||0, bBins[i]||0);
+  ctx.clearRect(0, 0, c.width, c.height);
+  const drawCh = (bins, color) => {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+    for(let i=0;i<32;i++){
+      const x = (i / 31) * c.width;
+      const y = c.height - ((bins[i]||0) / maxV) * (c.height - 4) - 2;
+      if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  drawCh(rBins, 'rgba(248,113,113,0.9)');
+  drawCh(gBins, 'rgba(74,222,128,0.9)');
+  drawCh(bBins, 'rgba(96,165,250,0.9)');
+}
+
+function drawHistogram(data){
+  const rBins = new Uint32Array(32), gBins = new Uint32Array(32), bBins = new Uint32Array(32);
+  for(let i=0;i<data.length;i+=16){
+    rBins[data[i] >> 3]++; gBins[data[i+1] >> 3]++; bBins[data[i+2] >> 3]++;
+  }
+  drawHistogramBins(rBins, gBins, bBins);
+}
+
+function drawFocusLoupe(src){
+  const lc = $('loupeCanvas');
+  const lctx = lc.getContext('2d', {willReadFrequently:true});
+  const sw = src.videoWidth || src.width || 640, sh = src.videoHeight || src.height || 480;
+  const cropW = sw / state.loupeZoom, cropH = sh / state.loupeZoom;
+  lctx.imageSmoothingEnabled = false;
+  lctx.drawImage(src, (sw - cropW)/2, (sh - cropH)/2, cropW, cropH, 0, 0, lc.width, lc.height);
+  const d = lctx.getImageData(0, 0, lc.width, lc.height).data;
+  let score = 0, cnt = 0;
+  for(let y=1;y<lc.height-1;y+=2){
+    for(let x=1;x<lc.width-1;x+=2){
+      const idx = (y*lc.width + x)*4;
+      const lum = d[idx]*0.3 + d[idx+1]*0.59 + d[idx+2]*0.11;
+      const lumR = d[idx+4]*0.3 + d[idx+5]*0.59 + d[idx+6]*0.11;
+      const lumD = d[idx+lc.width*4]*0.3 + d[idx+lc.width*4+1]*0.59 + d[idx+lc.width*4+2]*0.11;
+      score += Math.abs(lum - lumR) + Math.abs(lum - lumD); cnt++;
+    }
+  }
+  const sharp = Math.round((score / Math.max(1, cnt)) * 10);
+  $('sharpScoreLbl').textContent = `الحدة: ${sharp}`;
+  const pct = Math.min(100, sharp / 1.8);
+  $('sharpFill').style.width = pct + '%';
+  $('sharpFill').style.background = pct > 55 ? 'var(--ok)' : (pct > 25 ? 'var(--warn)' : 'var(--err)');
+}
+
+/* ==================== UNCOMPRESSED 24-BIT TIFF (SIMULATOR/BROWSER) ==================== */
+function encodeTIFF24(imageData){
+  const w = imageData.width, h = imageData.height, rgba = imageData.data;
+  const pixelBytes = w * h * 3, numEntries = 11, ifdOffset = 8;
+  const bpsOffset = ifdOffset + 2 + numEntries * 12 + 4, pixelOffset = bpsOffset + 6;
+  const buf = new ArrayBuffer(pixelOffset + pixelBytes);
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  dv.setUint16(0, 0x4949, false); dv.setUint16(2, 42, true); dv.setUint32(4, ifdOffset, true);
+  let pos = ifdOffset; dv.setUint16(pos, numEntries, true); pos += 2;
+  const addTag = (t, ty, c, v) => {
+    dv.setUint16(pos, t, true); dv.setUint16(pos+2, ty, true); dv.setUint32(pos+4, c, true);
+    if(ty === 3 && c === 1) dv.setUint16(pos+8, v, true); else dv.setUint32(pos+8, v, true);
+    pos += 12;
+  };
+  addTag(256,4,1,w); addTag(257,4,1,h); addTag(258,3,3,bpsOffset); addTag(259,3,1,1);
+  addTag(262,3,1,2); addTag(273,4,1,pixelOffset); addTag(277,3,1,3); addTag(278,4,1,h);
+  addTag(279,4,1,pixelBytes); addTag(284,3,1,1); addTag(296,3,1,1); dv.setUint32(pos,0,true);
+  dv.setUint16(bpsOffset,8,true); dv.setUint16(bpsOffset+2,8,true); dv.setUint16(bpsOffset+4,8,true);
+  let p = pixelOffset;
+  for(let i=0;i<rgba.length;i+=4){ u8[p++]=rgba[i]; u8[p++]=rgba[i+1]; u8[p++]=rgba[i+2]; }
+  return new Blob([buf], {type:'image/tiff'});
+}
+
+function saveTextFile(text, filename, mimeType){
+  if(isNativeApk && typeof bridge.saveBase64File === 'function'){
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    for(let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
+    const b64 = btoa(bin);
+    try{
+      const r = JSON.parse(bridge.saveBase64File(filename, mimeType, b64, 'Logs', true));
+      if(r.success) showToast(`✅ تم حفظ السجل في ${r.path}`);
+      else showToast(`❌ ${r.error}`, true);
+      return;
+    }catch(e){}
+  }
+  downloadBlob(new Blob([text], {type: mimeType}), filename);
+}
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+
+/* ==================== CAPTURE & SEQUENCER ==================== */
+function captureNativeAsync(payload){
+  return new Promise(resolve => {
+    state.pendingCaptureResolve = resolve;
+    try{
+      bridge.captureFrame(JSON.stringify(payload));
+    }catch(e){
+      state.pendingCaptureResolve = null;
+      resolve({ success:false, error:e.message });
+    }
+  });
+}
+
+async function captureSingleFrame(isSequence){
+  const frameType = $('selFrameType').value;
+  const fmt = $('selFormat').value;
+  const sh = getEffectiveShutter();
+  const now = new Date();
+  const ts = now.toISOString().replace(/[:.]/g,'-').slice(0,19);
+  const seqNum = String(state.logs.length + 1).padStart(3,'0');
+
+  const driftLim = parseFloat($('inpDriftLimit').value) || 1.5;
+  const vibLim = parseFloat($('inpVibLimit').value) || 0.25;
+  const shaken = (state.vibCurrent > vibLim) || (state.locked && state.currentDrift > driftLim);
+
+  if(isSequence && shaken && $('chkRetakeShaken').checked){
+    $('seqMsg').textContent = `⚠️ تم رصد اهتزاز/اختلال (${state.currentDrift.toFixed(1)}°) — جاري الانتظار لإعادة اللقطة...`;
+    return { retried: true };
+  }
+
+  const az = getCorrectedHeading();
+  const lst = getLSTDeg(now, state.lon);
+  const eq = altAzToRaDec(state.pitch, az, state.lat, lst);
+
+  // Real Native Camera2 capture path (RAW DNG / uncompressed TIFF / PNG / JPEG)
+  if(isNativeApk && !state.simMode){
+    if(!state.nativeCamStreaming){
+      showCamBanner('⚠️ اضغط "📷 تشغيل Camera2" أولاً لبدء المستشعر.', 'warn');
+      return { error: true };
+    }
+    const ext = fmt;
+    const filename = `${frameType}_${seqNum}_ISO${state.iso}_${sh.label.replace(/[^a-zA-Z0-9.]/g,'-')}_${ts}.${ext}`;
+    const payload = Object.assign({}, buildParamsObject(), {
+      format: fmt,
+      filename,
+      frameType,
+      az, alt: state.pitch, roll: state.roll,
+      ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg)
+    });
+    const res = await captureNativeAsync(payload);
+    if(!res.success){
+      if(res.cancelled) return { cancelled: true };
+      showCamBanner(`❌ ${res.error || 'فشل الالتقاط'}`, 'warn');
+      return { error: true };
+    }
+    const realExpLabel = res.actualExposureSec
+      ? (res.actualExposureSec < 0.5 ? `1/${Math.round(1/res.actualExposureSec)}s` : `${Number(res.actualExposureSec).toFixed(2)}s`)
+      : sh.label;
+    state.logs.push({
+      id: state.logs.length + 1,
+      filename: res.filename || filename,
+      frameType,
+      format: res.format || ext.toUpperCase(),
+      time: now.toTimeString().slice(0,8),
+      isoTime: now.toISOString(),
+      shutter: realExpLabel,
+      iso: res.actualIso || state.iso,
+      wb: state.wb,
+      lat: state.lat.toFixed(5), lon: state.lon.toFixed(5),
+      az: az.toFixed(1), alt: state.pitch.toFixed(1), roll: state.roll.toFixed(1),
+      ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg),
+      vib: state.vibCurrent.toFixed(3), drift: state.currentDrift.toFixed(1),
+      status: shaken ? 'مهتزة' : 'ثابتة'
+    });
+    renderLogs();
+    return { ok: true, filename: res.filename || filename, path: res.path };
+  }
+
+  // Simulator / browser fallback
+  let src = null;
+  if(state.simMode){ renderSimulator(); src = $('simCanvas'); }
+  else if(state.stream && $('camVideo').readyState >= 2){ src = $('camVideo'); }
+  if(!src){
+    showCamBanner('⚠️ شغّل الكاميرا أو وضع المحاكاة أولاً.', 'warn');
+    return { error: true };
+  }
+
+  const ext = fmt === 'dng' ? 'tiff' : fmt;
+  const filename = `${frameType}_${seqNum}_ISO${state.iso}_${sh.label.replace(/[^a-zA-Z0-9.]/g,'-')}_${ts}.${ext}`;
+  const c = $('captureCanvas');
+  c.width = src.videoWidth || src.width || 1280;
+  c.height = src.videoHeight || src.height || 960;
+  const ctx = c.getContext('2d', {willReadFrequently:true});
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+
+  if($('chkAutoSave').checked){
+    if(ext === 'tiff'){
+      downloadBlob(encodeTIFF24(ctx.getImageData(0,0,c.width,c.height)), filename);
+    } else if(ext === 'png'){
+      c.toBlob(b => { if(b) downloadBlob(b, filename); }, 'image/png');
+    } else {
+      c.toBlob(b => { if(b) downloadBlob(b, filename); }, 'image/jpeg', 1.0);
+    }
+  }
+
+  state.logs.push({
+    id: state.logs.length + 1, filename, frameType, format: ext.toUpperCase(),
+    time: now.toTimeString().slice(0,8), isoTime: now.toISOString(),
+    shutter: sh.label, iso: state.iso, wb: state.wb,
+    lat: state.lat.toFixed(5), lon: state.lon.toFixed(5),
+    az: az.toFixed(1), alt: state.pitch.toFixed(1), roll: state.roll.toFixed(1),
+    ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg),
+    vib: state.vibCurrent.toFixed(3), drift: state.currentDrift.toFixed(1),
+    status: shaken ? 'مهتزة' : 'ثابتة'
+  });
+  renderLogs();
+  return { ok: true, filename };
+}
+
+function startSequence(){
+  if(state.seqRunning) return;
+  const total = Math.max(1, parseInt($('inpCount').value) || 10);
+  const intervalSec = Math.max(1, parseInt($('inpInterval').value) || 3);
+  const delaySec = Math.max(0, parseInt($('inpDelay').value) || 0);
+
+  state.seqRunning = true;
+  state.seqDone = 0;
+  state.seqTotal = total;
+  $('btnStartSeq').disabled = true;
+  $('btnSingleShot').disabled = true;
+  $('btnStopSeq').disabled = false;
+  $('seqStatusBadge').textContent = 'يعمل...';
+  $('seqProgress').style.width = '0%';
+  if(isNativeApk){
+    try{ bridge.setKeepScreenOn(true); bridge.setWakeLock(true); }catch(e){}
+  }
+
+  let countdown = delaySec;
+  const stepDelay = () => {
+    if(!state.seqRunning) return;
+    if(countdown > 0){
+      $('seqMsg').textContent = `⏳ يبدأ التصوير بعد ${countdown} ثوانٍ (ابتعد عن الحامل لمنع الاهتزاز)...`;
+      $('blackoutStatus').textContent = $('seqMsg').textContent;
+      countdown--;
+      state.seqTimer = setTimeout(stepDelay, 1000);
+    } else {
+      runNextShot();
+    }
+  };
+
+  const runNextShot = async () => {
+    if(!state.seqRunning) return;
+    const res = await captureSingleFrame(true);
+    if(!state.seqRunning) return;
+    if(res.error){ stopSequence('توقف: يرجى التحقق من حالة الكاميرا.'); return; }
+    if(res.cancelled){ stopSequence('تم إيقاف التصوير وإلغاء التعريض.'); return; }
+    if(res.retried){
+      state.seqTimer = setTimeout(runNextShot, 1500);
+      return;
+    }
+    state.seqDone++;
+    const pct = Math.round((state.seqDone / state.seqTotal) * 100);
+    $('seqProgress').style.width = pct + '%';
+    $('seqMsg').textContent = `✅ تم التقاط ${state.seqDone} / ${state.seqTotal} (${res.filename})`;
+    $('blackoutStatus').textContent = `تم التقاط ${state.seqDone} / ${state.seqTotal}`;
+    if(state.seqDone >= state.seqTotal){
+      stopSequence(`🎉 اكتملت الجلسة بنجاح (${state.seqTotal} لقطة خام/فردية جاهزة للتكديس).`);
+    } else {
+      state.seqTimer = setTimeout(runNextShot, intervalSec * 1000);
+    }
+  };
+
+  stepDelay();
+}
+
+function stopSequence(msg){
+  state.seqRunning = false;
+  if(state.seqTimer) clearTimeout(state.seqTimer);
+  if(isNativeApk){
+    try{
+      if(state.pendingCaptureResolve) bridge.cancelCapture();
+      bridge.setWakeLock(false);
+      bridge.setKeepScreenOn(false);
+    }catch(e){}
+  }
+  $('vfExpBanner').classList.remove('show');
+  $('btnStartSeq').disabled = false;
+  $('btnSingleShot').disabled = false;
+  $('btnStopSeq').disabled = true;
+  $('seqStatusBadge').textContent = 'متوقف';
+  if(msg) $('seqMsg').textContent = msg;
+}
+
+function renderLogs(){
+  $('logCount').textContent = state.logs.length;
+  const tb = $('logTbody');
+  if(!state.logs.length){
+    tb.innerHTML = '<tr><td colspan="8" style="color:var(--muted);padding:14px;">لا توجد لقطات مسجلة بعد.</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.logs.slice().reverse().map(l => `
+    <tr>
+      <td>${l.id}</td><td><b>${l.frameType}</b></td><td>${l.time}</td>
+      <td>${l.shutter}</td><td>${l.iso}</td><td>${l.az}°</td><td>${l.alt}°</td>
+      <td style="color:${l.status==='ثابتة'?'var(--ok)':'var(--err)'};font-weight:700;">${l.status}</td>
+    </tr>
+  `).join('');
+}
+
+/* ==================== WEB SENSORS FALLBACK ==================== */
+let sensorsBound = false;
+let hasAbsoluteOrientation = false;
+function computeBackCameraOrientation(alphaDeg, betaDeg, gammaDeg){
+  const a = alphaDeg*D2R, b = betaDeg*D2R, g = gammaDeg*D2R;
+  const ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b), cg=Math.cos(g), sg=Math.sin(g);
+  const camX = -(ca*sg + sa*sb*cg), camY = -(sa*sg - ca*sb*cg), camZ = -(cb*cg);
+  const topX = -sa*cb, topY = ca*cb;
+  const alt = Math.asin(Math.max(-1, Math.min(1, camZ))) * R2D;
+  const camHoriz = Math.hypot(camX, camY);
+  const az = camHoriz > 0.25 ? norm360(Math.atan2(camX, camY)*R2D) : (camZ < 0 ? norm360(Math.atan2(topX, topY)*R2D) : norm360(Math.atan2(-topX,-topY)*R2D));
+  return { az, alt };
+}
+
+function handleOrientation(e){
+  if(state.nativeSensorsActive) return;
+  if(e.type === 'deviceorientationabsolute' && e.absolute === true && typeof e.alpha === 'number') hasAbsoluteOrientation = true;
+  else if(e.type === 'deviceorientation' && hasAbsoluteOrientation && !e.webkitCompassHeading) return;
+  if(typeof e.alpha !== 'number' || typeof e.beta !== 'number') return;
+  const res = computeBackCameraOrientation(e.alpha, e.beta, typeof e.gamma === 'number' ? e.gamma : 0);
+  state.pitch = Math.max(-90, Math.min(90, state.invertPitch ? -res.alt : res.alt));
+  state.rawHeading = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : res.az;
+  state.roll = typeof e.gamma === 'number' ? Math.max(-90, Math.min(90, e.gamma)) : 0;
+  state.compassSource = e.absolute ? 'مغناطيسي 3D' : 'نسبي';
+  $('compSrcBadge').textContent = `حساس: ${state.compassSource}`;
+  updateStability();
+}
+
+function handleMotion(e){
+  if(state.nativeSensorsActive) return;
+  const a = e.acceleration || e.accelerationIncludingGravity;
+  if(!a || a.x === null) return;
+  const mag = e.acceleration && e.acceleration.x !== null ? Math.hypot(a.x,a.y,a.z) : Math.abs(Math.hypot(a.x,a.y,a.z)-9.81);
+  state.vibCurrent = mag; state.vibHistory.push(mag);
+  if(state.vibHistory.length > 90) state.vibHistory.shift();
+  updateStability();
+}
+
+async function enableSensors(){
+  if(isNativeApk){
+    bridge.requestGpsUpdate();
+    return;
+  }
+  if(!sensorsBound){
+    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    window.addEventListener('devicemotion', handleMotion, true);
+    sensorsBound = true;
+  }
+}
+
+function requestGps(){
+  if(isNativeApk){
+    $('gpsStatusLbl').textContent = '⏳ جاري طلب موقع GPS من النظام...';
+    bridge.requestGpsUpdate();
+    return;
+  }
+  if(!navigator.geolocation){ $('gpsStatusLbl').textContent = '❌ GPS غير مدعوم.'; return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    window.onNativeLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.altitude || 0, pos.coords.accuracy, 'GPS');
+  }, err => { $('gpsStatusLbl').textContent = `⚠️ تعذر GPS (${err.message})`; }, {enableHighAccuracy:true, timeout:10000});
+}
+
+function updateStability(){
+  const az = getCorrectedHeading();
+  let drift = 0;
+  if(state.locked){
+    drift = Math.hypot(Math.abs(norm180(az - state.lockAz)), Math.abs(state.pitch - state.lockAlt));
+  }
+  state.currentDrift = drift;
+  const driftLim = parseFloat($('inpDriftLimit').value) || 1.5;
+  const vibLim = parseFloat($('inpVibLimit').value) || 0.25;
+  state.isShaken = (state.vibCurrent > vibLim) || (state.locked && drift > driftLim);
+
+  $('hudVibBadge').textContent = state.isShaken ? '⚠ اهتزاز!' : '● ثابت';
+  $('hudVibBadge').style.color = state.isShaken ? 'var(--err)' : 'var(--ok)';
+  $('vfHorizon').style.transform = `rotate(${-state.roll}deg)`;
+  $('vfHorizon').style.background = Math.abs(state.roll) < 2 ? 'rgba(34,197,94,0.85)' : 'rgba(245,158,11,0.75)';
+  $('mVibVal').textContent = state.vibCurrent.toFixed(3);
+  $('mDriftVal').textContent = drift.toFixed(1) + '°';
+  $('mStabVal').textContent = state.isShaken ? 'مختل!' : 'ممتاز';
+  $('mStabVal').style.color = state.isShaken ? 'var(--err)' : 'var(--ok)';
+}
+
+/* ==================== QIBLA & COMPASS ==================== */
+function getReferenceTrueAzimuth(refKey){
+  const now = new Date(), lst = getLSTDeg(now, state.lon);
+  if(refKey === 'QIBLA') return { az: computeQibla(state.lat, state.lon).bearing, name: 'القبلة (مكة المكرمة)' };
+  if(refKey === 'POLARIS') return { az: 0, name: 'النجم القطبي (الشمال)' };
+  if(refKey === 'MOON'){ const m = getMoonPos(now); return { az: raDecToAltAz(m.ra,m.dec,state.lat,lst).az, name:'القمر' }; }
+  if(refKey === 'SUN'){ const s = getSunPos(now); return { az: raDecToAltAz(s.ra,s.dec,state.lat,lst).az, name:'الشمس' }; }
+  return { az: norm360(parseFloat($('inpManualRef').value) || 0), name: 'الاتجاه اليدوي' };
+}
+
+function updateQiblaUI(){
+  const q = computeQibla(state.lat, state.lon);
+  $('cQiblaVal').textContent = q.bearing.toFixed(1) + '°';
+  $('qiblaInfoBox').innerHTML = `🕋 <b>زاوية القبلة الدقيقة لموقعك:</b> <b style="font-size:15px;">${q.bearing.toFixed(1)}°</b> (من الشمال الحقيقي باتجاه عقارب الساعة) • المسافة إلى الكعبة المشرفة: <b>${Math.round(q.distKm).toLocaleString()} كم</b>.`;
+}
+
+function autoCalibrateCompass(){
+  const ref = getReferenceTrueAzimuth($('selCalRef').value);
+  const raw = state.rawHeading;
+  const box = $('calResultBox'); box.style.display = 'block';
+  if(raw === null){
+    box.className = 'note warn';
+    box.innerHTML = '⚠️ لم تصل قراءة من حساس البوصلة بعد! حرّك الهاتف قليلاً ثم أعد المحاولة.';
+    return;
+  }
+  const err = norm180(ref.az - raw);
+  state.compassOffset = Math.round(err * 10) / 10;
+  localStorage.setItem('astro_comp_offset', state.compassOffset);
+  $('rngOffset').value = state.compassOffset;
+  $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
+  box.className = 'note ok';
+  box.innerHTML = `✅ <b>تمت المعايرة عبر ${ref.name}!</b><br>الحقيقي: <b>${ref.az.toFixed(1)}°</b> | الخام: <b>${raw.toFixed(1)}°</b> | التصحيح المحفوظ: <b>${err>=0?'+':''}${err.toFixed(1)}°</b>`;
+}
+
+function drawCompass(){
+  const c = $('compassCanvas'), ctx = c.getContext('2d');
+  const cx = c.width/2, cy = c.height/2, r = 112;
+  ctx.clearRect(0, 0, c.width, c.height);
+  const corr = getCorrectedHeading();
+  const q = computeQibla(state.lat, state.lon);
+  const gcHz = raDecToAltAz(GALACTIC_CORE.ra, GALACTIC_CORE.dec, state.lat, getLSTDeg(new Date(), state.lon));
+
+  $('cRawVal').textContent = state.rawHeading === null ? '--°' : state.rawHeading.toFixed(1) + '°';
+  $('cOffVal').textContent = (state.compassOffset >= 0 ? '+' : '') + state.compassOffset.toFixed(1) + '°';
+  $('cCorrVal').textContent = corr.toFixed(1) + '°';
+
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-corr * D2R);
+  ctx.strokeStyle = '#2b3e6b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
+  for(let a=0;a<360;a+=10){
+    const rad = (a-90)*D2R, len = a%30===0 ? 11 : 5;
+    ctx.strokeStyle = a===0 ? '#ef4444' : '#506799'; ctx.lineWidth = a%30===0 ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(Math.cos(rad)*(r-len), Math.sin(rad)*(r-len));
+    ctx.lineTo(Math.cos(rad)*r, Math.sin(rad)*r); ctx.stroke();
+  }
+  ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [{t:'N',a:0,c:'#ef4444'},{t:'E',a:90,c:'#e8eefc'},{t:'S',a:180,c:'#e8eefc'},{t:'W',a:270,c:'#e8eefc'}].forEach(k => {
+    const rad = (k.a-90)*D2R; ctx.fillStyle = k.c; ctx.fillText(k.t, Math.cos(rad)*(r-24), Math.sin(rad)*(r-24));
+  });
+  const qRad = (q.bearing-90)*D2R;
+  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(qRad)*(r-18), Math.sin(qRad)*(r-18)); ctx.stroke();
+  ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(Math.cos(qRad)*(r-16), Math.sin(qRad)*(r-16), 7, 0, Math.PI*2); ctx.fill();
+  ctx.font = '11px system-ui'; ctx.fillText('🕋', Math.cos(qRad)*(r-34), Math.sin(qRad)*(r-34));
+  const gRad = (gcHz.az-90)*D2R;
+  ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(Math.cos(gRad)*(r-16), Math.sin(gRad)*(r-16), 5, 0, Math.PI*2); ctx.fill();
+  ctx.fillText('🌌', Math.cos(gRad)*(r-34), Math.sin(gRad)*(r-34));
+  ctx.restore();
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(cx, cy-r-10); ctx.lineTo(cx-7, cy-r+2); ctx.lineTo(cx+7, cy-r+2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8eefc'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(`${Math.round(corr)}°`, cx, cy + 7);
+}
+
+/* ==================== SKY MAP ==================== */
+function drawSkyMap(){
+  const c = $('skyCanvas'), ctx = c.getContext('2d'), w = c.width, h = c.height;
+  const now = new Date(), lst = getLSTDeg(now, state.lon);
+  const viewAz = state.skyAR ? getCorrectedHeading() : norm360(state.manualAz);
+  const viewAlt = state.skyAR ? state.pitch : state.manualAlt;
+  const eqCenter = altAzToRaDec(viewAlt, viewAz, state.lat, lst);
+
+  $('skyAzVal').textContent = viewAz.toFixed(1) + '°';
+  $('skyAltVal').textContent = viewAlt.toFixed(1) + '°';
+  const lstHrs = lst / 15;
+  $('skyLstVal').textContent = `${String(Math.floor(lstHrs)).padStart(2,'0')}:${String(Math.floor((lstHrs%1)*60)).padStart(2,'0')}`;
+  $('skyRaVal').textContent = formatRA(eqCenter.raDeg);
+  $('skyDecVal').textContent = formatDec(eqCenter.decDeg);
+  $('hudCoords').textContent = `السمت ${viewAz.toFixed(0)}° | الارتفاع ${viewAlt.toFixed(0)}°`;
+  $('hudRaDec').textContent = `RA ${formatRA(eqCenter.raDeg)} | Dec ${formatDec(eqCenter.decDeg)}`;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#020510'); grad.addColorStop(0.75, '#071024'); grad.addColorStop(1, '#0d192b');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+  const vAzR = viewAz*D2R, vAltR = viewAlt*D2R;
+  const fX = Math.cos(vAltR)*Math.sin(vAzR), fY = Math.cos(vAltR)*Math.cos(vAzR), fZ = Math.sin(vAltR);
+  const rX = Math.cos(vAzR), rY = -Math.sin(vAzR), rZ = 0;
+  const uX = rY*fZ - rZ*fY, uY = rZ*fX - rX*fZ, uZ = rX*fY - rY*fX;
+  const scale = w / 105, focal = (w*0.5) / Math.tan(46*D2R);
+
+  const project = (az, alt) => {
+    const azR = az*D2R, altR = alt*D2R, ca = Math.cos(altR);
+    const vx = ca*Math.sin(azR), vy = ca*Math.cos(azR), vz = Math.sin(altR);
+    const zCam = vx*fX + vy*fY + vz*fZ;
+    if(zCam <= 0.08) return null;
+    const xCam = vx*rX + vy*rY + vz*rZ, yCam = vx*uX + vy*uY + vz*uZ;
+    const denom = 0.5 + 0.5*zCam;
+    const x = w*0.5 + (xCam/denom)*focal*0.55, y = h*0.5 - (yCam/denom)*focal*0.55;
+    if(x < -120 || x > w+120 || y < -120 || y > h+120) return null;
+    return { x, y };
+  };
+
+  const horPts = [];
+  for(let a=-90;a<=90;a+=5){ const p = project(norm360(viewAz+a), 0); if(p) horPts.push(p); }
+  if(horPts.length >= 2){
+    ctx.save(); ctx.beginPath(); ctx.moveTo(horPts[0].x, horPts[0].y);
+    for(let i=1;i<horPts.length;i++) ctx.lineTo(horPts[i].x, horPts[i].y);
+    ctx.lineTo(horPts[horPts.length-1].x, h+100); ctx.lineTo(horPts[0].x, h+100); ctx.closePath();
+    ctx.fillStyle = 'rgba(10,26,20,0.72)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(horPts[0].x, horPts[0].y);
+    for(let i=1;i<horPts.length;i++) ctx.lineTo(horPts[i].x, horPts[i].y);
+    ctx.stroke(); ctx.restore();
+  } else if(viewAlt < -15){ ctx.fillStyle = 'rgba(10,26,20,0.72)'; ctx.fillRect(0,0,w,h); }
+
+  const zenP = project(viewAz, 90);
+  if(zenP){
+    ctx.strokeStyle = 'rgba(129,140,248,0.6)'; ctx.beginPath(); ctx.arc(zenP.x, zenP.y, 10, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#a5b4fc'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('سمت الرأس (90°)', zenP.x, zenP.y - 14);
+  }
+
+  ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+  [{l:'شمال N',a:0},{l:'شرق E',a:90},{l:'جنوب S',a:180},{l:'غرب W',a:270}].forEach(d => {
+    const p = project(d.a, 0);
+    if(p){ ctx.fillStyle = d.a===0 ? '#f87171' : '#38bdf8'; ctx.fillText(d.l, p.x, Math.min(h-10, Math.max(20, p.y-6))); }
+  });
+
+  const qib = computeQibla(state.lat, state.lon);
+  const qp = project(qib.bearing, 0);
+  if(qp){
+    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(qp.x, qp.y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillText(`🕋 القبلة ${qib.bearing.toFixed(0)}°`, qp.x, qp.y - 12);
+  }
+
+  ctx.save(); ctx.strokeStyle = 'rgba(139,165,255,0.16)'; ctx.lineWidth = 34; ctx.lineCap = 'round';
+  ctx.beginPath(); let mwStarted = false;
+  MILKY_WAY.forEach(pt => {
+    const hz = raDecToAltAz(pt[0]*15, pt[1], state.lat, lst);
+    const p = project(hz.az, hz.alt);
+    if(p){ if(!mwStarted){ ctx.moveTo(p.x,p.y); mwStarted=true; } else ctx.lineTo(p.x,p.y); } else mwStarted=false;
+  });
+  ctx.stroke(); ctx.restore();
+
+  const starPts = STARS.map(s => { const hz = raDecToAltAz(s[1]*15, s[2], state.lat, lst); return { s, p: project(hz.az, hz.alt) }; });
+  ctx.strokeStyle = 'rgba(99,145,235,0.35)'; ctx.lineWidth = 1.2;
+  CONST_LINES.forEach(([i, j]) => {
+    const a = starPts[i], b = starPts[j];
+    if(a && b && a.p && b.p && Math.hypot(a.p.x-b.p.x, a.p.y-b.p.y) < 300){
+      ctx.beginPath(); ctx.moveTo(a.p.x, a.p.y); ctx.lineTo(b.p.x, b.p.y); ctx.stroke();
+    }
+  });
+  ctx.font = '11px system-ui';
+  starPts.forEach(({s, p}) => {
+    if(!p) return;
+    const rad = Math.max(1.4, 3.9 - s[3]*0.75);
+    ctx.fillStyle = s[4]; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI*2); ctx.fill();
+    if(s[3] < 1.5 || s[0] === 'النجم القطبي'){ ctx.fillStyle = 'rgba(220,235,255,0.85)'; ctx.fillText(s[0], p.x, p.y-rad-4); }
+  });
+
+  const gcHz = raDecToAltAz(GALACTIC_CORE.ra, GALACTIC_CORE.dec, state.lat, lst);
+  const gcP = project(gcHz.az, gcHz.alt);
+  if(gcP){
+    const g = ctx.createRadialGradient(gcP.x, gcP.y, 2, gcP.x, gcP.y, 28);
+    g.addColorStop(0, 'rgba(255,215,130,0.85)'); g.addColorStop(1, 'rgba(167,139,250,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gcP.x, gcP.y, 28, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 12px system-ui'; ctx.fillText('🌌 قلب المجرة', gcP.x, gcP.y-16);
+  }
+
+  const sun = getSunPos(now), sunHz = raDecToAltAz(sun.ra, sun.dec, state.lat, lst), sunP = project(sunHz.az, sunHz.alt);
+  if(sunP){ ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(sunP.x, sunP.y, 8, 0, Math.PI*2); ctx.fill(); ctx.fillText('☀️ الشمس', sunP.x, sunP.y-12); }
+  const moon = getMoonPos(now), moonHz = raDecToAltAz(moon.ra, moon.dec, state.lat, lst), moonP = project(moonHz.az, moonHz.alt);
+  if(moonP){ ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(moonP.x, moonP.y, 7, 0, Math.PI*2); ctx.fill(); ctx.fillText(`🌙 القمر (${moon.illum}%)`, moonP.x, moonP.y-12); }
+
+  if(state.skyFov){
+    const fw = 78*scale*0.72, fh = 62*scale*0.72;
+    ctx.strokeStyle = 'rgba(251,191,36,0.85)'; ctx.setLineDash([6,4]); ctx.lineWidth = 1.6;
+    ctx.strokeRect((w-fw)/2, (h-fh)/2, fw, fh); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(251,191,36,0.9)'; ctx.font = '10px system-ui';
+    ctx.fillText('إطار عدسة Vivo V23e (78°×62°)', w/2, (h-fh)/2 - 6);
+  }
+
+  ctx.strokeStyle = 'rgba(56,189,248,0.7)';
+  ctx.beginPath(); ctx.moveTo(w/2-10, h/2); ctx.lineTo(w/2+10, h/2);
+  ctx.moveTo(w/2, h/2-10); ctx.lineTo(w/2, h/2+10); ctx.stroke();
+
+  updateSkyTargetGuidance(viewAz, viewAlt, lst, gcHz, sunHz, moonHz, qib);
+}
+
+function updateSkyTargetGuidance(viewAz, viewAlt, lst, gcHz, sunHz, moonHz, qib){
+  const t = $('selSkyTarget').value;
+  let targetHz = gcHz, name = 'قلب المجرة';
+  if(t === 'QIBLA'){ targetHz = { az: qib.bearing, alt: 0 }; name = 'القبلة (مكة المكرمة)'; }
+  else if(t === 'POLARIS'){ targetHz = { az: 0, alt: state.lat }; name = 'النجم القطبي'; }
+  else if(t === 'MOON'){ targetHz = moonHz; name = 'القمر'; }
+  else if(t === 'SUN'){ targetHz = sunHz; name = 'الشمس'; }
+  else if(t !== 'GALACTIC_CORE'){
+    const idxMap = { SIRIUS:0, BETELGEUSE:7, ANTARES:10, VEGA:3 };
+    const st = STARS[idxMap[t] || 0];
+    targetHz = raDecToAltAz(st[1]*15, st[2], state.lat, lst); name = st[0];
+  }
+  const dAz = norm180(targetHz.az - viewAz), dAlt = targetHz.alt - viewAlt;
+  const hDir = Math.abs(dAz) < 4 ? 'في المركز أفقياً ✅' : (dAz > 0 ? `أدر يميناً ${Math.abs(dAz).toFixed(0)}° ➡` : `أدر يساراً ${Math.abs(dAz).toFixed(0)}° ⬅`);
+  const vDir = Math.abs(dAlt) < 4 ? 'في المركز عمودياً ✅' : (dAlt > 0 ? `ارفع الهاتف ${Math.abs(dAlt).toFixed(0)}° ⬆` : `اخفض الهاتف ${Math.abs(dAlt).toFixed(0)}° ⬇`);
+  const below = targetHz.alt < 0 ? ' (⚠️ حالياً تحت الأفق)' : '';
+  $('skyGuideText').innerHTML = `🎯 <b>${name}</b> (سمت ${targetHz.az.toFixed(1)}° • ارتفاع ${targetHz.alt.toFixed(1)}°)${below}<br>${hDir} &nbsp;|&nbsp; ${vDir}`;
+}
+
+/* ==================== VIBRATION & MOON UI ==================== */
+function drawVibGraph(){
+  const c = $('vibCanvas'), ctx = c.getContext('2d'), w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+  const lim = parseFloat($('inpVibLimit').value) || 0.25, maxScale = Math.max(lim*2.2, 0.8);
+  const limY = h - (lim/maxScale)*(h-10) - 5;
+  ctx.strokeStyle = 'rgba(239,68,68,0.65)'; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(0, limY); ctx.lineTo(w, limY); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = state.isShaken ? '#ef4444' : '#22c55e'; ctx.lineWidth = 2; ctx.beginPath();
+  state.vibHistory.forEach((v, i) => {
+    const x = (i/(state.vibHistory.length-1))*w, y = h - (Math.min(v,maxScale)/maxScale)*(h-10) - 5;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+
+function updateMoonUI(){
+  const now = new Date(), lst = getLSTDeg(now, state.lon);
+  const moon = getMoonPos(now), mHz = raDecToAltAz(moon.ra, moon.dec, state.lat, lst);
+  const sun = getSunPos(now), sHz = raDecToAltAz(sun.ra, sun.dec, state.lat, lst);
+  $('moonIllumVal').textContent = moon.illum + '%';
+  $('moonAltVal').textContent = mHz.alt.toFixed(0) + '°';
+  let qual = 'ممتازة للمجرة', col = 'var(--ok)';
+  if(sHz.alt > -12){ qual = 'نهار / شفق'; col = 'var(--warn)'; }
+  else if(mHz.alt > 10 && moon.illum > 45){ qual = 'ضوء قمر قوي'; col = 'var(--warn)'; }
+  $('skyQualVal').textContent = qual; $('skyQualVal').style.color = col;
+}
+
+/* ==================== DIAGNOSTICS ==================== */
+function renderDiagnostics(){
+  let dev = null;
+  if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
+  const info = state.nativeCamInfo;
+  const items = [];
+  if(isNativeApk){
+    items.push(['المحرك', 'Kotlin Camera2 API أصلي ✓', 'tag-ok']);
+    items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
+    items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
+    items.push(['إذن الكاميرا', state.nativePermissions.camera ? 'ممنوح ✓' : 'مطلوب ✗', state.nativePermissions.camera ? 'tag-ok' : 'tag-err']);
+    items.push(['إذن الموقع GPS', state.nativePermissions.location ? 'ممنوح ✓' : 'مطلوب ✗', state.nativePermissions.location ? 'tag-ok' : 'tag-warn']);
+    if(info){
+      items.push(['مستوى دعم العتاد', info.hwLevel || '--', info.hwLevel === 'FULL' || info.hwLevel === 'LEVEL_3' ? 'tag-ok' : 'tag-warn']);
+      items.push(['التقاط RAW DNG', info.supportsRaw ? `مدعوم (${info.rawSize}) ✓` : 'غير مدعوم للعدسة المختارة', info.supportsRaw ? 'tag-ok' : 'tag-warn']);
+      items.push(['أقصى غالق للمستشعر', `${Number(info.maxExpSec || 0).toFixed(2)} ثانية`, 'tag-ok']);
+      items.push(['نطاق ISO الحقيقي', `${info.minIso || '--'} – ${info.maxIso || '--'}`, 'tag-ok']);
+      items.push(['التركيز اليدوي (∞ = 0.0D)', (info.minFocusDistance || 0) > 0 ? 'مدعوم ✓' : 'ثابت', (info.minFocusDistance || 0) > 0 ? 'tag-ok' : 'tag-warn']);
+    }
+    items.push(['تصحيح الانحراف المغناطيسي', `${state.declinationDeg >= 0 ? '+' : ''}${state.declinationDeg.toFixed(1)}° (شمال حقيقي)`, 'tag-ok']);
+    items.push(['مجلد حفظ الصور الخام', 'Pictures/RasedProV5/<نوع الإطار>', 'tag-ok']);
+    items.push(['مجلد حفظ تقارير CSV/JSON', 'Downloads/RasedProV5/Logs', 'tag-ok']);
+    $('diagAdvice').className = 'note ok';
+    $('diagAdvice').innerHTML = '✅ يعمل التطبيق كـ <b>APK حقيقي</b> بمحرك Camera2 RAW DNG ومستشعرات أندرويد الأصلية وبيئة HTTPS محلية آمنة.';
+  } else {
+    items.push(['وضع التشغيل', 'متصفح ويب (بدون جسر Camera2)', 'tag-warn']);
+    items.push(['البروتوكول', location.protocol, location.protocol === 'https:' ? 'tag-ok' : 'tag-warn']);
+    items.push(['GPS', navigator.geolocation ? 'متاح' : 'غير متاح', navigator.geolocation ? 'tag-ok' : 'tag-err']);
+    $('diagAdvice').className = 'note warn';
+    $('diagAdvice').innerHTML = '⚠️ للتحكم الكامل بالغالق والتقاط RAW DNG، ثبّت ملف APK المبني من هذا المشروع.';
+  }
+  $('diagList').innerHTML = items.map(([k,v,cls]) => `<div class="diag-item"><span>${k}</span><span class="${cls}">${v}</span></div>`).join('');
+}
+
+/* ==================== EVENTS & WIRING ==================== */
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    state.activeTab = btn.dataset.tab;
+    $('tab-' + state.activeTab).classList.add('active');
+    syncNativePreviewRect(true);
+  });
+});
+
+$('btnRedMode').addEventListener('click', () => {
+  const on = document.body.classList.toggle('night-red');
+  $('btnRedMode').classList.toggle('active', on);
+  if(isNativeApk){ try{ bridge.setNightRedBackground(on); }catch(e){} }
+});
+$('btnPermModal').addEventListener('click', () => {
+  renderDiagnostics(); $('permModal').classList.add('show'); syncNativePreviewRect(true);
+});
+$('btnClosePerm').addEventListener('click', () => {
+  $('permModal').classList.remove('show'); syncNativePreviewRect(true);
+});
+$('btnRequestAllPerms').addEventListener('click', () => {
+  if(isNativeApk){
+    bridge.requestAllPermissions();
+    setTimeout(() => { renderDiagnostics(); }, 800);
+  } else {
+    enableSensors(); requestGps(); startCamera();
+  }
+});
+
+$('btnBlackout').addEventListener('click', () => {
+  $('blackoutOverlay').classList.add('show');
+  if(isNativeApk){ try{ bridge.setKeepScreenOn(true); }catch(e){} }
+  syncNativePreviewRect(true);
+});
+let lastTap = 0;
+$('blackoutOverlay').addEventListener('click', () => {
+  const now = Date.now();
+  if(now - lastTap < 400){
+    $('blackoutOverlay').classList.remove('show');
+    if(isNativeApk && !state.seqRunning){ try{ bridge.setKeepScreenOn(false); }catch(e){} }
+    syncNativePreviewRect(true);
+  }
+  lastTap = now;
+});
+
+$('btnStartCam').addEventListener('click', () => startCamera(state.selectedCameraId));
+$('btnStopCam').addEventListener('click', () => stopCamera(true));
+$('lensSelect').addEventListener('change', e => {
+  state.selectedCameraId = e.target.value;
+  state.customMaxShutterSec = null;
+  startCamera(state.selectedCameraId);
+});
+
+$('btnNativeCam').addEventListener('click', () => $('nativeCamInput').click());
+$('nativeCamInput').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = () => {
+    sampleCtx.drawImage(img, 0, 0, 160, 120);
+    drawHistogram(sampleCtx.getImageData(0, 0, 160, 120).data);
+    const now = new Date(), az = getCorrectedHeading();
+    const eq = altAzToRaDec(state.pitch, az, state.lat, getLSTDeg(now, state.lon));
+    state.logs.push({
+      id: state.logs.length+1, filename: file.name, frameType: $('selFrameType').value,
+      format: 'NATIVE', time: now.toTimeString().slice(0,8), isoTime: now.toISOString(),
+      shutter: getEffectiveShutter().label, iso: state.iso, wb: state.wb,
+      lat: state.lat.toFixed(5), lon: state.lon.toFixed(5),
+      az: az.toFixed(1), alt: state.pitch.toFixed(1), roll: state.roll.toFixed(1),
+      ra: formatRA(eq.raDeg), dec: formatDec(eq.decDeg),
+      vib: state.vibCurrent.toFixed(3), drift: state.currentDrift.toFixed(1),
+      status: state.isShaken ? 'مهتزة' : 'ثابتة'
+    });
+    renderLogs();
+    showCamBanner(`✅ تم تحليل الصورة (${img.width}×${img.height}) وتسجيل بياناتها الفلكية في السجل.`, 'ok');
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+$('btnToggleSim').addEventListener('click', () => {
+  state.simMode = !state.simMode;
+  $('simCanvas').style.display = state.simMode ? 'block' : 'none';
+  if(state.simMode){
+    $('camVideo').style.display = 'none';
+    $('hudCamMode').textContent = 'وضع المحاكاة (تجريبي)';
+  } else {
+    $('hudCamMode').textContent = state.nativeCamStreaming ? 'Camera2 بث مباشر' : 'الكاميرا: متوقفة';
+  }
+  syncNativePreviewRect(true);
+});
+
+$('btnToggleLoupe').addEventListener('click', () => {
+  if(!state.loupeOn){ state.loupeOn = true; state.loupeZoom = 4; }
+  else if(state.loupeZoom === 4){ state.loupeZoom = 8; }
+  else { state.loupeOn = false; }
+  $('focusLoupe').classList.toggle('show', state.loupeOn);
+  $('loupeZoomLbl').textContent = `تكبير ${state.loupeZoom}x`;
+  if(isNativeApk){ try{ bridge.setLoupeEnabled(state.loupeOn, state.loupeZoom); }catch(e){} }
+});
+
+$('btnToggleGrid').addEventListener('click', () => {
+  state.gridOn = !state.gridOn;
+  $('vfGrid').classList.toggle('show', state.gridOn);
+});
+
+$('rngShutter').addEventListener('input', e => {
+  state.customMaxShutterSec = null;
+  state.shutterIdx = parseInt(e.target.value);
+  document.querySelectorAll('#shutterPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.idx) === state.shutterIdx));
+  applyCameraConstraints();
+});
+document.querySelectorAll('#shutterPresets .pill[data-idx]').forEach(p => {
+  p.addEventListener('click', () => {
+    state.customMaxShutterSec = null;
+    state.shutterIdx = parseInt(p.dataset.idx);
+    $('rngShutter').value = state.shutterIdx;
+    document.querySelectorAll('#shutterPresets .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    applyCameraConstraints();
+  });
+});
+$('btnMaxShutter').addEventListener('click', () => {
+  if(state.nativeCamInfo && state.nativeCamInfo.maxExpSec > 0){
+    state.customMaxShutterSec = Number(state.nativeCamInfo.maxExpSec);
+    document.querySelectorAll('#shutterPresets .pill').forEach(x => x.classList.remove('active'));
+    $('btnMaxShutter').classList.add('active');
+    applyCameraConstraints();
+  }
+});
+
+$('rngIso').addEventListener('input', e => {
+  state.iso = parseInt(e.target.value);
+  document.querySelectorAll('#isoPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.iso) === state.iso));
+  applyCameraConstraints();
+});
+document.querySelectorAll('#isoPresets .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    const val = parseInt(p.dataset.iso);
+    const min = parseInt($('rngIso').min) || 50, max = parseInt($('rngIso').max) || 6400;
+    state.iso = Math.max(min, Math.min(max, val));
+    $('rngIso').value = state.iso;
+    document.querySelectorAll('#isoPresets .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    applyCameraConstraints();
+  });
+});
+
+$('rngFocus').addEventListener('input', e => { state.focus = parseInt(e.target.value); applyCameraConstraints(); });
+$('btnFocusInf').addEventListener('click', () => { state.focus = 100; $('rngFocus').value = 100; applyCameraConstraints(); });
+$('rngEv').addEventListener('input', e => { state.ev = parseFloat(e.target.value); applyCameraConstraints(); });
+$('rngZoom').addEventListener('input', e => { state.zoom = parseFloat(e.target.value); applyCameraConstraints(); });
+
+$('rngWb').addEventListener('input', e => {
+  state.wb = parseInt(e.target.value);
+  document.querySelectorAll('#wbPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.wb) === state.wb));
+  applyCameraConstraints();
+});
+document.querySelectorAll('#wbPresets .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    state.wb = parseInt(p.dataset.wb); $('rngWb').value = state.wb;
+    document.querySelectorAll('#wbPresets .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    applyCameraConstraints();
+  });
+});
+
+$('rngSat').addEventListener('input', e => { state.sat = parseInt(e.target.value); applyCameraConstraints(); });
+$('rngCon').addEventListener('input', e => { state.con = parseInt(e.target.value); applyCameraConstraints(); });
+$('rngBri').addEventListener('input', e => { state.bri = parseInt(e.target.value); applyCameraConstraints(); });
+$('rngR').addEventListener('input', e => { state.rGain = parseFloat(e.target.value); applyCameraConstraints(); });
+$('rngG').addEventListener('input', e => { state.gGain = parseFloat(e.target.value); applyCameraConstraints(); });
+$('rngB').addEventListener('input', e => { state.bGain = parseFloat(e.target.value); applyCameraConstraints(); });
+$('chkRawBypass').addEventListener('change', e => { state.rawBypass = e.target.checked; applyCameraConstraints(); });
+$('btnResetColors').addEventListener('click', () => {
+  state.wb=4200; state.sat=100; state.con=100; state.bri=100; state.rGain=1; state.gGain=1; state.bGain=1;
+  $('rngWb').value=4200; $('rngSat').value=100; $('rngCon').value=100; $('rngBri').value=100;
+  $('rngR').value=1; $('rngG').value=1; $('rngB').value=1;
+  applyCameraConstraints();
+});
+
+$('selFrameType').addEventListener('change', e => {
+  if(e.target.value === 'BIAS'){
+    state.customMaxShutterSec = null; state.shutterIdx = 0; $('rngShutter').value = 0;
+    document.querySelectorAll('#shutterPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.idx) === 0));
+    showToast('💡 إطار BIAS: تم ضبط الغالق على الأسرع تلقائياً.');
+  }
+  applyCameraConstraints();
+});
+
+$('btnStartSeq').addEventListener('click', startSequence);
+$('btnStopSeq').addEventListener('click', () => stopSequence('تم إيقاف التصوير المتتابع يدوياً.'));
+$('btnSingleShot').addEventListener('click', async () => {
+  $('btnSingleShot').disabled = true;
+  await captureSingleFrame(false);
+  $('btnSingleShot').disabled = false;
+});
+
+$('btnSkyAR').addEventListener('click', () => {
+  enableSensors(); state.skyAR = true; $('skyModeBadge').textContent = 'تتبع مباشر AR';
+  $('btnSkyAR').classList.add('btn-primary'); $('btnSkyManual').classList.remove('btn-primary');
+});
+$('btnSkyManual').addEventListener('click', () => {
+  state.skyAR = false; $('skyModeBadge').textContent = 'تصفح يدوي باللمس';
+  $('btnSkyManual').classList.add('btn-primary'); $('btnSkyAR').classList.remove('btn-primary');
+});
+$('btnSkyFov').addEventListener('click', () => { state.skyFov = !state.skyFov; });
+$('btnInvertPitch').classList.toggle('btn-warn', state.invertPitch);
+$('btnInvertPitch').addEventListener('click', () => {
+  state.invertPitch = !state.invertPitch;
+  localStorage.setItem('astro_inv_pitch', state.invertPitch ? '1' : '0');
+  $('btnInvertPitch').classList.toggle('btn-warn', state.invertPitch);
+});
+
+let dragStart = null;
+const skyCvs = $('skyCanvas');
+skyCvs.addEventListener('pointerdown', e => {
+  state.skyAR = false; $('skyModeBadge').textContent = 'تصفح يدوي باللمس';
+  dragStart = { x:e.clientX, y:e.clientY, az:state.manualAz, alt:state.manualAlt };
+});
+skyCvs.addEventListener('pointermove', e => {
+  if(!dragStart) return;
+  state.manualAz = norm360(dragStart.az - (e.clientX - dragStart.x)*0.25);
+  state.manualAlt = Math.max(-20, Math.min(89, dragStart.alt + (e.clientY - dragStart.y)*0.22));
+});
+window.addEventListener('pointerup', () => dragStart = null);
+
+$('selCalRef').addEventListener('change', e => {
+  const v = e.target.value;
+  $('manualRefWrap').style.display = v === 'MANUAL' ? 'block' : 'none';
+  const hints = {
+    QIBLA: 'وجّه أعلى الهاتف أفقياً نحو <b>اتجاه القبلة المعروف لديك</b> (داخل المنزل أو خارجه)، ثم اضغط الزر أدناه ليحسب التطبيق خطأ البوصلة ويصححه فوراً.',
+    POLARIS: 'وجّه الهاتف نحو <b>النجم القطبي</b> في جهة الشمال الحقيقي (0°)، ثم اضغط الزر أدناه.',
+    MOON: 'وجّه الهاتف نحو <b>القمر</b> في السماء (سيحسب البرنامج زاويته الدقيقة في هذه الثانية)، ثم اضغط الزر أدناه.',
+    SUN: 'وجّه الهاتف نحو <b>الشمس</b> (لا تنظر مباشرة إليها)، ثم اضغط الزر أدناه.',
+    MANUAL: 'أدخل الزاوية الحقيقية للهدف الذي توجه الهاتف نحوه الآن ثم اضغط الزر أدناه.'
+  };
+  $('calRefHint').innerHTML = hints[v] || '';
+});
+$('btnAutoCalibrate').addEventListener('click', autoCalibrateCompass);
+$('rngOffset').addEventListener('input', e => {
+  state.compassOffset = parseFloat(e.target.value);
+  localStorage.setItem('astro_comp_offset', state.compassOffset);
+  $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
+});
+$('btnFlip180').addEventListener('click', () => {
+  state.compassOffset = norm180(state.compassOffset + 180);
+  localStorage.setItem('astro_comp_offset', state.compassOffset);
+  $('rngOffset').value = state.compassOffset; $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
+});
+$('btnResetOffset').addEventListener('click', () => {
+  state.compassOffset = 0; localStorage.setItem('astro_comp_offset', 0);
+  $('rngOffset').value = 0; $('valOffsetSlider').textContent = '0.0°';
+});
+$('btnEnableSensors').addEventListener('click', enableSensors);
+
+$('btnGetGps').addEventListener('click', requestGps);
+$('btnApplyCoords').addEventListener('click', () => {
+  const la = parseFloat($('inpLat').value), lo = parseFloat($('inpLon').value);
+  if(!isNaN(la) && !isNaN(lo)){
+    state.lat = la; state.lon = lo;
+    localStorage.setItem('astro_lat', la); localStorage.setItem('astro_lon', lo);
+    if(isNativeApk){ try{ bridge.setManualLocation(la, lo); }catch(e){} }
+    $('gpsStatusLbl').textContent = `✅ تم حفظ الإحداثيات (${la.toFixed(4)}, ${lo.toFixed(4)})`;
+    updateQiblaUI(); updateMoonUI();
+  }
+});
+
+$('btnLockAngle').addEventListener('click', () => {
+  state.locked = true; state.lockAz = getCorrectedHeading(); state.lockAlt = state.pitch; state.lockRoll = state.roll;
+  $('lockStateBadge').textContent = `مقفل (${state.lockAz.toFixed(1)}° / ${state.lockAlt.toFixed(1)}°)`;
+  $('lockInfoNote').className = 'note ok';
+  $('lockInfoNote').textContent = `🔒 تم تثبيت الزاوية عند السمت ${state.lockAz.toFixed(1)}° والارتفاع ${state.lockAlt.toFixed(1)}°.`;
+});
+$('btnUnlockAngle').addEventListener('click', () => {
+  state.locked = false; $('lockStateBadge').textContent = 'غير مقفل';
+  $('lockInfoNote').className = 'note'; $('lockInfoNote').textContent = 'تم إلغاء تثبيت الزاوية.';
+});
+$('btnClearLog').addEventListener('click', () => { state.logs = []; renderLogs(); });
+
+$('btnExportCsv').addEventListener('click', () => {
+  if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها بعد.', true); return; }
+  const cols = ['id','filename','frameType','format','isoTime','shutter','iso','wb','lat','lon','az','alt','roll','ra','dec','vib','drift','status'];
+  const rows = [cols.join(',')].concat(state.logs.map(l => cols.map(k => `"${l[k]}"`).join(',')));
+  saveTextFile('\uFEFF' + rows.join('\n'), `astro_session_${Date.now()}.csv`, 'text/csv');
+});
+$('btnExportJson').addEventListener('click', () => {
+  if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها بعد.', true); return; }
+  const body = JSON.stringify({ device: state.nativeCamInfo?.cameraId ? 'Camera2 APK' : 'Web', compassOffset: state.compassOffset, qibla: computeQibla(state.lat, state.lon), frames: state.logs }, null, 2);
+  saveTextFile(body, `astro_session_${Date.now()}.json`, 'application/json');
+});
+
+/* ==================== INIT & LOOP ==================== */
+$('inpLat').value = state.lat.toFixed(4);
+$('inpLon').value = state.lon.toFixed(4);
+$('rngOffset').value = state.compassOffset;
+$('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
+if(!isNativeApk){
+  $('appModeBadge').textContent = 'V5 • وضع المتصفح';
+  $('selFormat').value = 'tiff';
+  $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
+} else {
+  // Check if permissions already granted and auto-initialize Camera2
+  try{
+    const perms = JSON.parse(bridge.hasPermissions());
+    state.nativePermissions = perms;
+    bridge.setManualLocation(state.lat, state.lon);
+    if(perms.camera){
+      setTimeout(() => startCamera(''), 250);
+    } else {
+      showCamBanner('📷 اضغط <b>تشغيل Camera2</b> لمنح إذن الكاميرا وفتح المستشعر الخلفي (RAW DNG).', '');
+    }
+  }catch(e){}
+}
+
+updateHudLabels();
+updateQiblaUI();
+updateMoonUI();
+
+setInterval(() => {
+  syncNativePreviewRect(false);
+  updateLiveAnalysis();
+  if(state.activeTab === 'skymap' || state.activeTab === 'camera') drawSkyMap();
+  if(state.activeTab === 'compass') drawCompass();
+  if(state.activeTab === 'monitor') drawVibGraph();
+}, 100);
+
+})();
+</script>
+</body>
+</html>
