@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>راصد برو V7 - AstroCapture Pro Camera</title>
+<title>راصد برو V8 - AstroCapture & Weather Pro</title>
 <style>
 :root{
   --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
@@ -194,13 +194,24 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 
 /* Bottom Nav */
 .bottom-nav{
-  position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);
-  background:var(--header-solid);border-top:1px solid var(--border);padding:5px 4px;
+  position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--header-solid);border-top:1px solid var(--border);padding:5px 2px;
 }
 .nav-btn{
-  background:transparent;color:var(--muted);padding:6px 2px;display:flex;flex-direction:column;
-  align-items:center;gap:2px;font-size:11px;font-weight:600;border-radius:8px;
+  background:transparent;color:var(--muted);padding:6px 1px;display:flex;flex-direction:column;
+  align-items:center;gap:2px;font-size:10px;font-weight:600;border-radius:8px;white-space:nowrap;
 }
+.cloud-canvas{width:100%;height:300px;background:#030816;border-radius:10px;border:1px solid var(--border);display:block;}
+.fc-canvas{width:100%;height:118px;background:#030816;border-radius:8px;border:1px solid var(--border);display:block;}
+.sector-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px;}
+.sector-pill{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:5px 4px;text-align:center;font-size:10.5px;}
+.target-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 9px;margin-bottom:7px;}
+.target-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;}
+.target-name{font-weight:700;font-size:13px;}
+.target-score{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--bg3);}
+.target-meta{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:5px;}
+.target-bar{height:4px;background:var(--bg);border-radius:99px;overflow:hidden;margin-bottom:6px;}
+.target-bar-fill{height:100%;border-radius:99px;}
 .nav-btn.active{color:var(--accent);background:var(--bg3);}
 .nav-icon{font-size:17px;}
 
@@ -258,7 +269,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <header class="app-header" id="appHeader">
   <div class="brand">
     <span>🌌 راصد برو</span>
-    <span class="badge" id="appModeBadge">V7 • Camera Pro</span>
+    <span class="badge" id="appModeBadge">V8 • Astro Weather</span>
   </div>
   <div class="header-actions">
     <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
@@ -672,7 +683,13 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
                 <option value="M20">🟣 سديم الثلاثي (M20)</option>
                 <option value="M13">🟣 عنقود هرقل (M13)</option>
                 <option value="M16">🟣 سديم النسر (M16)</option>
+                <option value="M17">🟣 سديم أوميغا (M17)</option>
+                <option value="M27">🟣 سديم الدمبل (M27)</option>
+                <option value="M57">🟣 سديم الحلقة (M57)</option>
+                <option value="M51">🟣 مجرة الدوامة (M51)</option>
+                <option value="M33">🟣 مجرة المثلث (M33)</option>
                 <option value="NGC7000">🟣 سديم أمريكا الشمالية (NGC 7000)</option>
+                <option value="NGC2237">🟣 سديم الوردة (NGC 2237)</option>
               </optgroup>
               <optgroup label="نجوم لامعة">
                 <option value="SIRIUS">✨ الشعرى اليمانية (Sirius)</option>
@@ -701,7 +718,85 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
     </div>
   </section>
 
-  <!-- ==================== TAB 3: COMPASS & QIBLA ==================== -->
+  <!-- ==================== TAB 3: WEATHER, CLOUDS & OBSERVABLE TARGETS ==================== -->
+  <section id="tab-weather" class="tab-panel">
+    <div class="tab-opaque">
+      <!-- Live Astronomy Weather -->
+      <div class="card">
+        <div class="card-title">
+          <span>☁️ فحص الجو الفلكي المباشر</span>
+          <span class="badge" id="wxUpdatedBadge">لم يُفحص بعد</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-primary" id="btnFetchWeather">🔄 فحص الجو والغيوم الآن</button>
+          <select id="selCloudRadius">
+            <option value="60">نطاق الغيوم: ±60 كم</option>
+            <option value="120" selected>نطاق الغيوم: ±120 كم</option>
+            <option value="220">نطاق الغيوم: ±220 كم</option>
+          </select>
+        </div>
+        <div class="grid-3" style="margin-bottom:6px;">
+          <div class="stat"><div class="stat-label">الغيوم الكلية</div><div class="stat-num" id="wxCloudVal">--%</div></div>
+          <div class="stat"><div class="stat-label">طبقات (منخ/متو/عال)</div><div class="stat-num" id="wxLayersVal" style="font-size:11.5px;">--/--/--</div></div>
+          <div class="stat"><div class="stat-label">الحرارة / الندى</div><div class="stat-num" id="wxTempDewVal" style="font-size:11.5px;">--° / --°</div></div>
+        </div>
+        <div class="grid-3">
+          <div class="stat"><div class="stat-label">الرطوبة</div><div class="stat-num" id="wxHumVal">--%</div></div>
+          <div class="stat"><div class="stat-label">الرياح / الهبّات</div><div class="stat-num" id="wxWindVal" style="font-size:11.5px;">-- كم/س</div></div>
+          <div class="stat"><div class="stat-label">الرؤية (الشفافية)</div><div class="stat-num" id="wxVisVal">-- كم</div></div>
+        </div>
+        <div class="note" id="wxVerdictBox" style="margin-top:8px;">
+          اضغط <b>🔄 فحص الجو والغيوم الآن</b> لجلب حالة الطقس وخريطة توزيع الغيوم حول موقعك عبر Open-Meteo (مجاني بدون مفتاح API). حتى بدون إنترنت، تعمل قائمة <b>ماذا يمكنني أن أرصد الآن؟</b> بالأسفل تلقائياً!
+        </div>
+      </div>
+
+      <!-- Spatial Cloud Radar Map -->
+      <div class="card">
+        <div class="card-title">
+          <span>🗺️ أين الغيم موجود حولك؟ (خريطة 5×5)</span>
+          <span class="badge" id="cloudRadiusBadge">±120 كم</span>
+        </div>
+        <canvas id="cloudMapCanvas" class="cloud-canvas"></canvas>
+        <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:4px;">
+          أزرق داكن = صافي (0–15%) &nbsp;•&nbsp; رمادي = غيم جزئي (20–50%) &nbsp;•&nbsp; أبيض كثيف = غائم (60–100%)
+        </div>
+        <div class="sector-grid" id="cloudSectorGrid"></div>
+        <div class="note ok" id="cloudWhereBox" style="margin-top:8px;">
+          بانتظار فحص خريطة الغيوم حول موقعك...
+        </div>
+      </div>
+
+      <!-- 24-Hour Cloud Forecast -->
+      <div class="card">
+        <div class="card-title">
+          <span>📊 توقعات الغيوم خلال 24 ساعة</span>
+          <span class="badge">الليل مظلّل بالأزرق</span>
+        </div>
+        <canvas id="cloudForecastCanvas" class="fc-canvas"></canvas>
+        <div class="note" id="bestWindowBox" style="margin-top:6px;">
+          سيظهر هنا أفضل وقت صافٍ للرصد والتصوير الفلكي الليلة.
+        </div>
+      </div>
+
+      <!-- What Can I Observe Right Now -->
+      <div class="card">
+        <div class="card-title">
+          <span>🔭 ماذا يمكنني أن أرصد الآن؟</span>
+          <span class="badge" id="obsSkyStateBadge">حسب موقعك</span>
+        </div>
+        <div class="pill-group" id="obsFilterGroup" style="margin-bottom:8px;">
+          <button class="pill active" data-ofilter="ALL">الكل</button>
+          <button class="pill" data-ofilter="BEST">ممتاز الآن</button>
+          <button class="pill" data-ofilter="DSO">سدم ومجرات</button>
+          <button class="pill" data-ofilter="SOLAR">كواكب وقمر</button>
+          <button class="pill" data-ofilter="ABOVE">فوق الأفق</button>
+        </div>
+        <div id="obsTargetsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: COMPASS & QIBLA ==================== -->
   <section id="tab-compass" class="tab-panel">
     <div class="tab-opaque">
       <div class="card">
@@ -892,7 +987,8 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <nav class="bottom-nav" id="bottomNav">
   <button class="nav-btn active" data-tab="camera"><span class="nav-icon">📷</span><span>الكاميرا</span></button>
   <button class="nav-btn" data-tab="skymap"><span class="nav-icon">🌌</span><span>الخارطة</span></button>
-  <button class="nav-btn" data-tab="compass"><span class="nav-icon">🕋</span><span>البوصلة والقبلة</span></button>
+  <button class="nav-btn" data-tab="weather"><span class="nav-icon">☁️</span><span>الجو والرصد</span></button>
+  <button class="nav-btn" data-tab="compass"><span class="nav-icon">🕋</span><span>القبلة</span></button>
   <button class="nav-btn" data-tab="monitor"><span class="nav-icon">📈</span><span>المراقب</span></button>
 </nav>
 
@@ -1046,6 +1142,11 @@ const state = {
   skyDso: true,
   manualAz: 180,
   manualAlt: 35,
+
+  // Weather & Clouds (V8)
+  weather: null,      // { fetchedAt, lat, lon, radiusKm, current, hourly }
+  cloudGrid: null,    // { radiusKm, lat, lon, values: [25], layers: [25] }
+  obsFilter: 'ALL',
 
   // Vibration & Lock
   vibHistory: new Array(90).fill(0),
@@ -1369,14 +1470,20 @@ const CONST_LINES = [
 ];
 
 const DSOS = {
-  M31:     { name:'أندروميدا M31', ra:0.712*15, dec:41.269 },
-  M42:     { name:'سديم الجبار M42', ra:5.588*15, dec:-5.391 },
-  M45:     { name:'الثريا M45', ra:3.791*15, dec:24.117 },
-  M8:      { name:'سديم البحيرة M8', ra:18.060*15, dec:-24.383 },
-  M20:     { name:'سديم الثلاثي M20', ra:18.040*15, dec:-23.030 },
-  M13:     { name:'عنقود هرقل M13', ra:16.695*15, dec:36.460 },
-  M16:     { name:'سديم النسر M16', ra:18.313*15, dec:-13.807 },
-  NGC7000: { name:'أمريكا الشمالية NGC7000', ra:20.988*15, dec:44.330 }
+  M31:     { name:'أندروميدا M31', ra:0.712*15, dec:41.269, kind:'مجرة', mag:3.4, rec:'ISO 1600–3200 • NPF • DNG' },
+  M42:     { name:'سديم الجبار M42', ra:5.588*15, dec:-5.391, kind:'سديم', mag:4.0, rec:'ISO 800–1600 • Bracket ±2EV • DNG' },
+  M45:     { name:'الثريا M45', ra:3.791*15, dec:24.117, kind:'عنقود', mag:1.6, rec:'ISO 1600 • NPF • DNG' },
+  M8:      { name:'سديم البحيرة M8', ra:18.060*15, dec:-24.383, kind:'سديم', mag:6.0, rec:'ISO 1600–3200 • NPF • DNG' },
+  M20:     { name:'سديم الثلاثي M20', ra:18.040*15, dec:-23.030, kind:'سديم', mag:6.3, rec:'ISO 1600–3200 • NPF • DNG' },
+  M13:     { name:'عنقود هرقل M13', ra:16.695*15, dec:36.460, kind:'عنقود', mag:5.8, rec:'ISO 1600 • 10–15s • DNG' },
+  M16:     { name:'سديم النسر M16', ra:18.313*15, dec:-13.807, kind:'سديم', mag:6.0, rec:'ISO 1600–3200 • NPF • DNG' },
+  M17:     { name:'سديم أوميغا M17', ra:18.346*15, dec:-16.170, kind:'سديم', mag:6.0, rec:'ISO 1600–3200 • NPF • DNG' },
+  M27:     { name:'سديم الدمبل M27', ra:19.993*15, dec:22.720, kind:'سديم', mag:7.5, rec:'ISO 3200 • تكديس • DNG' },
+  M57:     { name:'سديم الحلقة M57', ra:18.893*15, dec:33.030, kind:'سديم', mag:8.8, rec:'تقريب + تكديس • DNG' },
+  M51:     { name:'مجرة الدوامة M51', ra:13.498*15, dec:47.195, kind:'مجرة', mag:8.4, rec:'سماء مظلمة + تكديس • DNG' },
+  M33:     { name:'مجرة المثلث M33', ra:1.564*15, dec:30.660, kind:'مجرة', mag:5.7, rec:'ISO 1600–3200 • NPF • DNG' },
+  NGC7000: { name:'أمريكا الشمالية NGC7000', ra:20.988*15, dec:44.330, kind:'سديم', mag:4.0, rec:'ISO 1600–3200 • 15s • DNG' },
+  NGC2237: { name:'سديم الوردة NGC2237', ra:6.532*15, dec:5.050, kind:'سديم', mag:9.0, rec:'سماء مظلمة • 30–50 إطار DNG' }
 };
 
 const MILKY_WAY = [
@@ -2358,12 +2465,491 @@ function updateMoonUI(){
   $('skyQualVal').textContent=qual; $('skyQualVal').style.color=col;
 }
 
+/* ==================== WEATHER, 5x5 CLOUD RADAR & OBSERVABLE TARGETS (V8) ==================== */
+const WX_STORE_KEY = 'rased_v8_weather';
+const DIR_NAMES_AR = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+const DIR_CODES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+function azToDirAr(az){
+  const i = Math.round(norm360(az) / 45) % 8;
+  return `${DIR_NAMES_AR[i]} (${DIR_CODES[i]})`;
+}
+
+function angularSepDeg(ra1, dec1, ra2, dec2){
+  const d1=dec1*D2R, d2=dec2*D2R, dr=(ra1-ra2)*D2R;
+  const cosC = Math.max(-1, Math.min(1, Math.sin(d1)*Math.sin(d2) + Math.cos(d1)*Math.cos(d2)*Math.cos(dr)));
+  return Math.acos(cosC) * R2D;
+}
+
+const wxPending = {};
+let wxReqCounter = 0;
+window.onNativeWeatherResponse = function(reqId, ok, body, errMsg){
+  const cb = wxPending[reqId];
+  if(!cb) return;
+  delete wxPending[reqId];
+  if(ok) cb.resolve(body);
+  else cb.reject(new Error(errMsg || 'فشل الاتصال بالخادم'));
+};
+
+function fetchOpenMeteo(url){
+  if(isNativeApk && typeof bridge.fetchWeatherJson === 'function'){
+    return new Promise((resolve, reject) => {
+      const id = 'wx_' + (++wxReqCounter) + '_' + Date.now();
+      wxPending[id] = { resolve, reject };
+      setTimeout(() => {
+        if(wxPending[id]){ delete wxPending[id]; reject(new Error('انتهت مهلة الاتصال بخدمة الطقس')); }
+      }, 18000);
+      try{ bridge.fetchWeatherJson(url, id); }
+      catch(e){ delete wxPending[id]; reject(e); }
+    }).then(txt => JSON.parse(txt));
+  }
+  return fetch(url).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+
+function saveWeatherCache(){
+  try{
+    localStorage.setItem(WX_STORE_KEY, JSON.stringify({ weather: state.weather, cloudGrid: state.cloudGrid }));
+  }catch(e){}
+}
+
+function loadWeatherCache(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(WX_STORE_KEY) || 'null');
+    if(saved && saved.weather){
+      state.weather = saved.weather;
+      state.cloudGrid = saved.cloudGrid || null;
+      renderWeatherUI(true);
+    }
+  }catch(e){}
+}
+
+async function fetchLiveWeatherAndClouds(){
+  const btn = $('btnFetchWeather');
+  btn.disabled = true; btn.textContent = '⏳ جاري فحص الجو والغيوم...';
+  $('wxUpdatedBadge').textContent = 'جاري الجلب...';
+
+  const lat = state.lat, lon = state.lon;
+  const radiusKm = parseFloat($('selCloudRadius').value) || 120;
+  $('cloudRadiusBadge').textContent = `±${radiusKm} كم`;
+
+  const mainUrl =
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
+    `&current=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,visibility` +
+    `&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,precipitation_probability,visibility` +
+    `&forecast_days=2&timezone=auto`;
+
+  // Build 5x5 cloud grid: row 0 = North (+radiusKm), row 4 = South (-radiusKm); col 0 = West (-radiusKm), col 4 = East (+radiusKm)
+  const dLatMax = radiusKm / 111.32;
+  const dLonMax = radiusKm / (111.32 * Math.max(0.2, Math.cos(lat * D2R)));
+  const lats = [], lons = [];
+  for(let r = 0; r < 5; r++){
+    const fLat = 1 - r * 0.5; // +1, +0.5, 0, -0.5, -1
+    for(let c = 0; c < 5; c++){
+      const fLon = -1 + c * 0.5; // -1, -0.5, 0, +0.5, +1
+      lats.push((lat + fLat * dLatMax).toFixed(3));
+      lons.push((lon + fLon * dLonMax).toFixed(3));
+    }
+  }
+  const gridUrl =
+    `https://api.open-meteo.com/v1/forecast?latitude=${lats.join(',')}&longitude=${lons.join(',')}` +
+    `&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timezone=auto`;
+
+  try{
+    const [mainData, gridData] = await Promise.all([fetchOpenMeteo(mainUrl), fetchOpenMeteo(gridUrl)]);
+    state.weather = {
+      fetchedAt: Date.now(),
+      lat, lon, radiusKm,
+      current: mainData.current || {},
+      hourly: mainData.hourly || {}
+    };
+    const arr = Array.isArray(gridData) ? gridData : [gridData];
+    const values = [];
+    for(let i = 0; i < 25; i++){
+      const item = arr[i];
+      values.push(item && item.current && typeof item.current.cloud_cover === 'number' ? Math.round(item.current.cloud_cover) : 0);
+    }
+    state.cloudGrid = { radiusKm, lat, lon, values };
+    saveWeatherCache();
+    renderWeatherUI(false);
+    showToast('✅ تم تحديث حالة الجو وخريطة الغيوم حول موقعك!');
+  }catch(e){
+    $('wxUpdatedBadge').textContent = 'خطأ اتصال';
+    $('wxVerdictBox').className = 'note warn';
+    $('wxVerdictBox').innerHTML = `⚠️ تعذّر جلب بيانات الطقس (${e.message}). تأكّد من الإنترنت وحاول مجدداً. قائمة <b>ماذا يمكنني أن أرصد الآن؟</b> ما زالت تعمل محلياً بدون إنترنت!`;
+    showToast(`⚠️ تعذّر جلب الطقس: ${e.message}`, true);
+  }finally{
+    btn.disabled = false; btn.textContent = '🔄 فحص الجو والغيوم الآن';
+    renderObservableTargets();
+  }
+}
+
+// Bilinearly sample cloud % from 5x5 grid where nx,ny in [-1, 1] (+ny = North, +nx = East)
+function sampleCloudGrid(nx, ny){
+  if(!state.cloudGrid || !Array.isArray(state.cloudGrid.values) || state.cloudGrid.values.length !== 25) return null;
+  const cx = Math.max(0, Math.min(4, (nx + 1) * 2));
+  const cy = Math.max(0, Math.min(4, (1 - ny) * 2));
+  const x0 = Math.floor(cx), y0 = Math.floor(cy);
+  const x1 = Math.min(4, x0 + 1), y1 = Math.min(4, y0 + 1);
+  const tx = cx - x0, ty = cy - y0;
+  const v = state.cloudGrid.values;
+  const top = v[y0*5+x0]*(1-tx) + v[y0*5+x1]*tx;
+  const bot = v[y1*5+x0]*(1-tx) + v[y1*5+x1]*tx;
+  return Math.round(top*(1-ty) + bot*ty);
+}
+
+function cloudAtAzimuth(azDeg){
+  if(!state.cloudGrid) return null;
+  const r = 0.72;
+  const nx = Math.sin(azDeg * D2R) * r;
+  const ny = Math.cos(azDeg * D2R) * r;
+  return sampleCloudGrid(nx, ny);
+}
+
+function cloudColor(pct){
+  if(pct <= 15) return 'var(--ok)';
+  if(pct <= 45) return 'var(--warn)';
+  return 'var(--err)';
+}
+
+function renderWeatherUI(isCached){
+  if(!state.weather || !state.weather.current) return;
+  const cur = state.weather.current;
+  const cloud = Math.round(cur.cloud_cover ?? 0);
+  const low = Math.round(cur.cloud_cover_low ?? 0);
+  const mid = Math.round(cur.cloud_cover_mid ?? 0);
+  const high = Math.round(cur.cloud_cover_high ?? 0);
+  const temp = cur.temperature_2m ?? null;
+  const dew = cur.dew_point_2m ?? null;
+  const hum = Math.round(cur.relative_humidity_2m ?? 0);
+  const wind = cur.wind_speed_10m ?? 0;
+  const gust = cur.wind_gusts_10m ?? 0;
+  const visKm = cur.visibility !== undefined ? (cur.visibility / 1000) : null;
+
+  const tStr = new Date(state.weather.fetchedAt).toTimeString().slice(0,5);
+  $('wxUpdatedBadge').textContent = `${isCached ? 'مخزّن ' : 'محدّث '}${tStr}`;
+  $('cloudRadiusBadge').textContent = `±${state.weather.radiusKm || 120} كم`;
+
+  $('wxCloudVal').textContent = `${cloud}%`;
+  $('wxCloudVal').style.color = cloudColor(cloud);
+  $('wxLayersVal').textContent = `${low}% / ${mid}% / ${high}%`;
+  $('wxTempDewVal').textContent = (temp!==null && dew!==null) ? `${temp.toFixed(1)}° / ${dew.toFixed(1)}°` : '--';
+  $('wxHumVal').textContent = `${hum}%`;
+  $('wxWindVal').textContent = `${Math.round(wind)} / ${Math.round(gust)} كم/س`;
+  $('wxWindVal').style.color = wind >= 20 ? 'var(--err)' : (wind >= 12 ? 'var(--warn)' : 'var(--ok)');
+  $('wxVisVal').textContent = visKm !== null ? `${visKm.toFixed(1)} كم` : '--';
+
+  const warns = [];
+  if(temp !== null && dew !== null && (temp - dew) <= 3.0) warns.push(`💧 <b>خطر تندّي العدسة!</b> (الفرق بين الحرارة ونقطة الندى ${(temp-dew).toFixed(1)}°C فقط)`);
+  if(wind >= 20) warns.push(`💨 <b>رياح قوية (${Math.round(wind)} كم/س)</b> قد تهزّ الحامل الثلاثي في التعريض الطويل.`);
+  else if(wind >= 12) warns.push(`🌬️ رياح متوسطة (${Math.round(wind)} كم/س) — ثبّت الحامل جيداً.`);
+  if(high > 35 && low < 20) warns.push(`🌫️ غيوم عالية رقيقة (Cirrus ${high}%) قد تشتّت ضوء النجوم الساطعة وتقلّل التباين.`);
+  if((cur.precipitation ?? 0) > 0) warns.push(`🌧️ هطول أمطار محتمل/نشط حالياً — احمِ الهاتف!`);
+
+  const vBox = $('wxVerdictBox');
+  if(cloud <= 15 && wind < 20 && (cur.precipitation ?? 0) <= 0){
+    vBox.className = 'note ok';
+    vBox.innerHTML = `✨ <b>السماء صافية وممتازة للتصوير الفلكي الآن!</b> (غيم ${cloud}%)` + (warns.length ? '<br>' + warns.join('<br>') : '');
+  } else if(cloud <= 45 && (cur.precipitation ?? 0) <= 0){
+    vBox.className = 'note warn';
+    vBox.innerHTML = `⚠️ <b>رصد انتقائي ممكن (غائم جزئياً ${cloud}%)</b> — تفقد خريطة مواقع الغيوم بالأسفل لتوجيه العدسة نحو أصفى جهة!` + (warns.length ? '<br>' + warns.join('<br>') : '');
+  } else {
+    vBox.className = 'note warn';
+    vBox.innerHTML = `☁️ <b>السماء غائمة (${cloud}%) — غير مثالية حالياً.</b> تفقد التوقعات لـ 24 ساعة بالأسفل لمعرفة متى تنقشع الغيوم.` + (warns.length ? '<br>' + warns.join('<br>') : '');
+  }
+
+  drawCloudRadarMap();
+  drawCloudForecastChart();
+  renderObservableTargets();
+}
+
+function drawCloudRadarMap(){
+  if(state.activeTab !== 'weather') return;
+  const { ctx, w, h } = ensureCanvasDPR($('cloudMapCanvas'), 300);
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 26;
+  ctx.fillStyle = '#030816'; ctx.fillRect(0, 0, w, h);
+
+  if(!state.cloudGrid){
+    ctx.fillStyle = '#8fa3cc'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('اضغط "فحص الجو والغيوم الآن" لرسم خريطة الغيوم', cx, cy);
+    return;
+  }
+
+  // Smooth interpolated cloud heatmap clipped inside radar circle
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
+  const step = 6;
+  for(let y = cy - R; y <= cy + R; y += step){
+    for(let x = cx - R; x <= cx + R; x += step){
+      const nx = (x - cx) / R;
+      const ny = -(y - cy) / R;
+      const pct = sampleCloudGrid(nx, ny) ?? 0;
+      const alpha = Math.min(0.92, Math.pow(pct / 100, 0.9) * 0.92);
+      const col = pct < 20
+        ? `rgba(24, 58, 120, ${0.22 + alpha*0.4})`
+        : (pct < 55 ? `rgba(148, 173, 210, ${alpha})` : `rgba(232, 240, 255, ${alpha})`);
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, step + 1, step + 1);
+    }
+  }
+  ctx.restore();
+
+  // Concentric range rings
+  const radKm = state.cloudGrid.radiusKm || 120;
+  ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 1;
+  [0.33, 0.66, 1.0].forEach(f => {
+    ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(143,163,204,0.8)'; ctx.font = '9px system-ui'; ctx.textAlign = 'left';
+    ctx.fillText(`${Math.round(radKm * f)}كم`, cx + 4, cy - R * f + 10);
+  });
+
+  // Crosshair axes
+  ctx.strokeStyle = 'rgba(56,189,248,0.22)';
+  ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
+
+  // Cardinal labels
+  ctx.font = 'bold 11.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [{t:'شمال N',a:0,c:'#f87171'},{t:'شرق E',a:90,c:'#38bdf8'},{t:'جنوب S',a:180,c:'#38bdf8'},{t:'غرب W',a:270,c:'#38bdf8'}].forEach(d=>{
+    const rad = (d.a - 90) * D2R;
+    ctx.fillStyle = d.c;
+    ctx.fillText(d.t, cx + Math.cos(rad)*(R+15), cy + Math.sin(rad)*(R+15));
+  });
+
+  // 8 directional % markers + summary
+  const sectors = [];
+  const sectorHtml = [];
+  for(let i = 0; i < 8; i++){
+    const az = i * 45;
+    const pct = cloudAtAzimuth(az) ?? 0;
+    sectors.push({ i, az, name: DIR_NAMES_AR[i], code: DIR_CODES[i], pct });
+    const rad = (az - 90) * D2R;
+    const mx = cx + Math.cos(rad) * (R * 0.72);
+    const my = cy + Math.sin(rad) * (R * 0.72);
+    ctx.fillStyle = 'rgba(6,9,19,0.78)';
+    ctx.beginPath(); ctx.arc(mx, my, 13, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = pct <= 20 ? '#22c55e' : (pct <= 50 ? '#f59e0b' : '#ef4444');
+    ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px system-ui';
+    ctx.fillText(`${pct}%`, mx, my + 0.5);
+
+    sectorHtml.push(
+      `<div class="sector-pill"><div style="color:var(--muted);font-size:9.5px;">${DIR_NAMES_AR[i]}</div><b style="color:${cloudColor(pct)};">${pct}%</b></div>`
+    );
+  }
+  $('cloudSectorGrid').innerHTML = sectorHtml.join('');
+
+  // Overlay Qibla & Galactic Core directions on radar perimeter
+  const qib = computeQibla(state.lat, state.lon);
+  const gcHz = raDecToAltAz(GALACTIC_CORE.ra, GALACTIC_CORE.dec, state.lat, getLSTDeg(new Date(), state.lon));
+  [{az:qib.bearing, icon:'🕋', col:'#10b981'}, {az:gcHz.az, icon:'🌌', col:'#fbbf24'}].forEach(m=>{
+    const rad = (m.az - 90) * D2R;
+    const px = cx + Math.cos(rad)*(R*0.92), py = cy + Math.sin(rad)*(R*0.92);
+    ctx.fillStyle = m.col; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI*2); ctx.fill();
+    ctx.font = '11px system-ui'; ctx.fillText(m.icon, px, py - 11);
+  });
+
+  // Center "You" pin
+  const cPct = sampleCloudGrid(0, 0) ?? 0;
+  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px system-ui'; ctx.fillText(`أنت (${cPct}%)`, cx, cy + 14);
+
+  const sorted = sectors.slice().sort((a, b) => a.pct - b.pct);
+  const clearest = sorted[0], cloudiest = sorted[sorted.length - 1];
+  const gcCloud = cloudAtAzimuth(gcHz.az);
+  $('cloudWhereBox').className = clearest.pct <= 25 ? 'note ok' : 'note warn';
+  $('cloudWhereBox').innerHTML =
+    `✅ <b>أصفى جهة حالياً:</b> ${clearest.name} (${clearest.code}) — غيم <b>${clearest.pct}%</b><br>` +
+    `☁️ <b>أكثر جهة غيوماً:</b> ${cloudiest.name} (${cloudiest.code}) — غيم <b>${cloudiest.pct}%</b>` +
+    (gcCloud !== null ? `<br>🌌 حالة جهة قلب المجرة (${azToDirAr(gcHz.az)}): <b style="color:${cloudColor(gcCloud)};">${gcCloud}% غيم</b>` : '');
+}
+
+function drawCloudForecastChart(){
+  if(state.activeTab !== 'weather') return;
+  const { ctx, w, h } = ensureCanvasDPR($('cloudForecastCanvas'), 118);
+  ctx.clearRect(0, 0, w, h);
+  const hr = state.weather?.hourly;
+  if(!hr || !Array.isArray(hr.time) || !hr.time.length){
+    ctx.fillStyle='#8fa3cc'; ctx.font='11px system-ui'; ctx.textAlign='center';
+    ctx.fillText('لا توجد توقعات ساعية بعد', w/2, h/2); return;
+  }
+
+  // Pick 24 hours starting from current local hour
+  const nowMs = Date.now();
+  let startIdx = 0;
+  for(let i = 0; i < hr.time.length; i++){
+    if(new Date(hr.time[i]).getTime() >= nowMs - 3600000){ startIdx = i; break; }
+  }
+  const count = Math.min(24, hr.time.length - startIdx);
+  const barW = (w - 16) / Math.max(1, count);
+  const chartH = h - 28;
+  const lstBase = 0;
+
+  let bestIdx = -1, bestVal = 999;
+  const nightFlags = [];
+  for(let k = 0; k < count; k++){
+    const idx = startIdx + k;
+    const tDate = new Date(hr.time[idx]);
+    const sun = getSunPos(tDate);
+    const sunAlt = raDecToAltAz(sun.ra, sun.dec, state.lat, getLSTDeg(tDate, state.lon)).alt;
+    const isNight = sunAlt < -10;
+    nightFlags.push(isNight);
+    const cc = Math.round(hr.cloud_cover?.[idx] ?? 0);
+    if(isNight && cc < bestVal){ bestVal = cc; bestIdx = k; }
+
+    const x = 8 + k * barW;
+    if(isNight){
+      ctx.fillStyle = 'rgba(20, 40, 88, 0.42)';
+      ctx.fillRect(x, 6, barW, chartH);
+    }
+    const bh = Math.max(2, (cc / 100) * (chartH - 6));
+    ctx.fillStyle = cc <= 20 ? '#22c55e' : (cc <= 50 ? '#f59e0b' : '#ef4444');
+    ctx.fillRect(x + 1.5, 6 + chartH - bh, Math.max(2, barW - 3), bh);
+    if(k % 4 === 0){
+      const hh = String(tDate.getHours()).padStart(2,'0');
+      ctx.fillStyle = '#8fa3cc'; ctx.font = '9px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(hh + 'h', x + barW/2, h - 7);
+    }
+  }
+
+  // Highlight best nighttime hour window
+  if(bestIdx >= 0){
+    const bx = 8 + bestIdx * barW;
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+    ctx.strokeRect(bx, 6, barW, chartH);
+    const bestDate = new Date(hr.time[startIdx + bestIdx]);
+    const endHour = String((bestDate.getHours() + 2) % 24).padStart(2,'0');
+    const stHour = String(bestDate.getHours()).padStart(2,'0');
+    $('bestWindowBox').className = bestVal <= 25 ? 'note ok' : 'note warn';
+    $('bestWindowBox').innerHTML =
+      `⏰ <b>أفضل ساعة ليلية صافية خلال 24 ساعة:</b> نحو الساعة <b>${stHour}:00–${endHour}:00</b> (غيوم <b>${bestVal}%</b>)`;
+  } else {
+    $('bestWindowBox').className = 'note';
+    $('bestWindowBox').textContent = 'تحقّق لاحقاً بعد غروب الشمس لتحديد أنسب ساعة ليلية.';
+  }
+}
+
+function buildObservableTargets(now){
+  const lst = getLSTDeg(now, state.lon);
+  const sun = getSunPos(now), sunAlt = raDecToAltAz(sun.ra, sun.dec, state.lat, lst).alt;
+  const moon = getMoonPos(now), moonHz = raDecToAltAz(moon.ra, moon.dec, state.lat, lst);
+  const isDark = sunAlt < -12, isTwilight = sunAlt >= -12 && sunAlt < -2;
+
+  const badge = $('obsSkyStateBadge');
+  badge.textContent = isDark ? `ليل فلكي • قمر ${moon.illum}%` : (isTwilight ? 'شفق' : 'نهار (كواكب/قمر/شمس)');
+
+  const items = [];
+  const pushTarget = (key, name, cat, kindLabel, ra, dec, rec, minAltGood = 20) => {
+    const hz = raDecToAltAz(ra, dec, state.lat, lst);
+    const cloudPct = cloudAtAzimuth(hz.az);
+    const moonSep = key === 'MOON' ? 180 : angularSepDeg(ra, dec, moon.ra, moon.dec);
+
+    let score = 0;
+    if(hz.alt <= 0){
+      score = 0;
+    } else {
+      // Base altitude score (0..45)
+      score = Math.min(45, (hz.alt / Math.max(15, minAltGood)) * 35 + (hz.alt >= 30 ? 10 : 0));
+      // Darkness bonus (0..30)
+      if(key === 'SUN') score += hz.alt > 5 ? 30 : 10;
+      else if(key === 'MOON') score += 30;
+      else if(cat === 'SOLAR') score += isDark ? 30 : (isTwilight ? 22 : 6);
+      else score += isDark ? 30 : (isTwilight ? 12 : 0);
+      // Cloud penalty/bonus (0..25)
+      if(cloudPct !== null){
+        score += Math.max(0, 25 * (1 - cloudPct / 100));
+      } else {
+        score += 18; // offline neutral
+      }
+      // Bright Moon interference for DSOs
+      if(cat === 'DSO' && moonHz.alt > 5 && moon.illum > 35){
+        if(moonSep < 35) score -= 22;
+        else if(moonSep < 65) score -= 10;
+      }
+    }
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    items.push({ key, name, cat, kindLabel, az: hz.az, alt: hz.alt, cloudPct, moonSep, score, rec });
+  };
+
+  pushTarget('GALACTIC_CORE', '🌌 قلب المجرة (درب التبانة)', 'DSO', 'مجرتنا', GALACTIC_CORE.ra, GALACTIC_CORE.dec, 'RAW DNG • ISO 1600–3200 • NPF', 18);
+  pushTarget('MOON', `🌙 القمر (${moon.illum}%)`, 'SOLAR', 'قمر', moon.ra, moon.dec, 'ISO 100–200 • 1/250s • Zoom', 15);
+  pushTarget('POLARIS', '⭐ النجم القطبي (الشمال)', 'STAR', 'نجم', 2.530*15, 89.264, 'لمعايرة البوصلة واتجاه الشمال', 10);
+  [['JUPITER','🪐 المشتري','ISO 100–400 • 1/100s'], ['SATURN','🪐 زحل','ISO 200–800 • 1/60s'], ['MARS','🔴 المريخ','ISO 200–400 • 1/100s'], ['VENUS','🌟 الزهرة','ISO 100 • 1/250s']].forEach(([k,n,r])=>{
+    const p = getPlanetPos(k, now); pushTarget(k, n, 'SOLAR', 'كوكب', p.ra, p.dec, r, 15);
+  });
+  Object.entries(DSOS).forEach(([k, d]) => {
+    pushTarget(k, `🟣 ${d.name}`, 'DSO', d.kind, d.ra, d.dec, d.rec, 25);
+  });
+  [[0,'الشعرى اليمانية (Sirius)'],[7,'منكب الجوزاء'],[10,'قلب العقرب (Antares)'],[3,'النسر الواقع (Vega)']].forEach(([idx, lbl])=>{
+    const s = STARS[idx];
+    const keyMap = {0:'SIRIUS',7:'BETELGEUSE',10:'ANTARES',3:'VEGA'};
+    pushTarget(keyMap[idx], `✨ ${lbl}`, 'STAR', 'نجم', s[1]*15, s[2], 'ممتاز لضبط التركيز على ∞', 15);
+  });
+
+  return items.sort((a, b) => b.score - a.score);
+}
+
+function renderObservableTargets(){
+  if(state.activeTab !== 'weather') return;
+  const list = buildObservableTargets(new Date());
+  const f = state.obsFilter;
+  const filtered = list.filter(t => {
+    if(f === 'BEST') return t.alt > 8 && t.score >= 60;
+    if(f === 'DSO') return t.cat === 'DSO';
+    if(f === 'SOLAR') return t.cat === 'SOLAR';
+    if(f === 'ABOVE') return t.alt > 0;
+    return true;
+  });
+
+  const el = $('obsTargetsList');
+  if(!filtered.length){
+    el.innerHTML = '<div class="note">لا توجد أهداف مطابقة لهذا الفلتر حالياً. جرّب "الكل".</div>';
+    return;
+  }
+
+  el.innerHTML = filtered.slice(0, 18).map(t => {
+    const col = t.alt <= 0 ? '#64748b' : (t.score >= 70 ? 'var(--ok)' : (t.score >= 45 ? 'var(--warn)' : 'var(--err)'));
+    const statusTxt = t.alt <= 0 ? 'تحت الأفق' : `${t.score}/100`;
+    const cloudTxt = t.cloudPct !== null ? `غيم الجهة: <b style="color:${cloudColor(t.cloudPct)};">${t.cloudPct}%</b>` : 'غيم الجهة: غير محدّث';
+    const moonTxt = (t.cat === 'DSO' && t.alt > 0) ? ` • بُعد القمر: ${Math.round(t.moonSep)}°` : '';
+    return `
+      <div class="target-item">
+        <div class="target-head">
+          <span class="target-name">${t.name}</span>
+          <span class="target-score" style="color:${col};">${statusTxt}</span>
+        </div>
+        <div class="target-bar"><div class="target-bar-fill" style="width:${t.alt<=0?0:t.score}%;background:${col};"></div></div>
+        <div class="target-meta">
+          النوع: <b>${t.kindLabel}</b> • الاتجاه: <b>${azToDirAr(t.az)}</b> (${t.az.toFixed(0)}°) • الارتفاع: <b>${t.alt.toFixed(1)}°</b><br>
+          ${cloudTxt}${moonTxt}<br>
+          📷 المقترح: ${t.rec}
+        </div>
+        <button class="btn btn-sm btn-primary btn-full" data-goto-target="${t.key}">🎯 وجّه نحو الهدف في الخارطة</button>
+      </div>
+    `;
+  }).join('');
+
+  el.querySelectorAll('[data-goto-target]').forEach(b => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.gotoTarget;
+      $('selSkyTarget').value = k;
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('active', x.dataset.tab === 'skymap'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      state.activeTab = 'skymap';
+      $('tab-skymap').classList.add('active');
+      syncNativePreviewRect(true);
+      drawSkyMap();
+      showToast('🧭 تم توجيه الخارطة نحو الهدف المختار!');
+    });
+  });
+}
+
 /* ==================== DIAGNOSTICS ==================== */
 function renderDiagnostics(){
   let dev = null; if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
   const info = state.nativeCamInfo, items = [];
   if(isNativeApk){
-    items.push(['الإصدار والمحرك', 'راصد برو V7 • Camera2 Pro RAW+JPEG ✓', 'tag-ok']);
+    items.push(['الإصدار والمحرك', 'راصد برو V8 • Camera2 Pro + طقس وغيوم ✓', 'tag-ok']);
     items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
     items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
     items.push(['البطارية والحرارة', state.batteryPct>=0 ? `${state.batteryPct}% • ${state.batteryTempC.toFixed(1)}°C` : '--', state.batteryTempC>=40?'tag-err':'tag-ok']);
@@ -2398,6 +2984,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.add('active'); state.activeTab = btn.dataset.tab;
     $('tab-' + state.activeTab).classList.add('active');
     if(state.activeTab === 'monitor') pollBattery();
+    if(state.activeTab === 'weather'){ drawCloudRadarMap(); drawCloudForecastChart(); renderObservableTargets(); }
     syncNativePreviewRect(true);
   });
 });
@@ -2684,6 +3271,20 @@ $('btnApplyCoords').addEventListener('click', () => {
   if(!isNaN(la)&&!isNaN(lo)){ state.lat=la; state.lon=lo; localStorage.setItem('astro_lat',la); localStorage.setItem('astro_lon',lo); if(isNativeApk) try{bridge.setManualLocation(la,lo);}catch(e){} $('gpsStatusLbl').textContent=`✅ (${la.toFixed(4)}, ${lo.toFixed(4)})`; updateQiblaUI(); updateMoonUI(); }
 });
 
+$('btnFetchWeather').addEventListener('click', fetchLiveWeatherAndClouds);
+$('selCloudRadius').addEventListener('change', () => {
+  $('cloudRadiusBadge').textContent = `±${$('selCloudRadius').value} كم`;
+  if(state.weather) fetchLiveWeatherAndClouds();
+});
+document.querySelectorAll('#obsFilterGroup .pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('#obsFilterGroup .pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    state.obsFilter = p.dataset.ofilter;
+    renderObservableTargets();
+  });
+});
+
 $('btnLockAngle').addEventListener('click', () => { state.locked=true; state.lockAz=getCorrectedHeading(); state.lockAlt=state.pitch; state.lockRoll=state.roll; $('lockStateBadge').textContent=`مقفل (${state.lockAz.toFixed(1)}° / ${state.lockAlt.toFixed(1)}°)`; });
 $('btnUnlockAngle').addEventListener('click', () => { state.locked=false; $('lockStateBadge').textContent='غير مقفل'; });
 $('btnClearLog').addEventListener('click', () => { state.logs=[]; renderLogs(); });
@@ -2695,7 +3296,7 @@ $('btnExportCsv').addEventListener('click', () => {
 });
 $('btnExportJson').addEventListener('click', () => {
   if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها.', true); return; }
-  saveTextFile(JSON.stringify({ app:'RasedProV7', sessionId:state.sessionId, device:state.nativeCamInfo, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
+  saveTextFile(JSON.stringify({ app:'RasedProV8', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
 });
 
 /* ==================== INIT ==================== */
@@ -2716,7 +3317,7 @@ $('rngOffset').value = state.compassOffset;
 $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
 
 if(!isNativeApk){
-  $('appModeBadge').textContent = 'V7 • وضع المتصفح';
+  $('appModeBadge').textContent = 'V8 • وضع المتصفح';
   $('selFormat').value = 'tiff';
   $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
 } else {
@@ -2734,6 +3335,7 @@ updateHudLabels();
 updateSessionEta();
 updateQiblaUI();
 updateMoonUI();
+loadWeatherCache();
 
 setInterval(() => {
   syncNativePreviewRect(false);
@@ -2743,7 +3345,10 @@ setInterval(() => {
   if(state.activeTab === 'monitor') drawVibGraph();
 }, 100);
 
-setInterval(pollBattery, 15000);
+setInterval(() => {
+  pollBattery();
+  if(state.activeTab === 'weather') renderObservableTargets();
+}, 15000);
 
 })();
 </script>

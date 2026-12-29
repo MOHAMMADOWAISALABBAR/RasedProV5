@@ -14,6 +14,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Base64
 import android.webkit.JavascriptInterface
+import java.net.HttpURLConnection
+import java.net.URL
 import org.json.JSONObject
 
 class NativeCamera2Bridge(
@@ -37,7 +39,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "7.0.0")
+            put("appVersion", "8.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -314,6 +316,46 @@ class NativeCamera2Bridge(
         } catch (_: Throwable) {
             false
         }
+    }
+
+    @JavascriptInterface
+    fun fetchWeatherJson(urlString: String, requestId: String) {
+        Thread {
+            try {
+                val parsed = URL(urlString)
+                if (parsed.protocol != "https" || parsed.host != "api.open-meteo.com") {
+                    throw SecurityException("Disallowed weather endpoint")
+                }
+                val conn = (parsed.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("User-Agent", "RasedProV8/8.0 Android")
+                }
+                try {
+                    val code = conn.responseCode
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                    if (code !in 200..299) {
+                        throw IllegalStateException("HTTP $code: ${body.take(180)}")
+                    }
+                    activity.evalJs(
+                        "window.onNativeWeatherResponse && window.onNativeWeatherResponse(${
+                            JSONObject.quote(requestId)
+                        }, true, ${JSONObject.quote(body)}, \"\");"
+                    )
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (t: Throwable) {
+                activity.evalJs(
+                    "window.onNativeWeatherResponse && window.onNativeWeatherResponse(${
+                        JSONObject.quote(requestId)
+                    }, false, \"\", ${JSONObject.quote(t.message ?: t::class.java.simpleName)});"
+                )
+            }
+        }.start()
     }
 
     @JavascriptInterface
