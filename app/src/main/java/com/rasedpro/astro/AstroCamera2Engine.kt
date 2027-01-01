@@ -86,6 +86,7 @@ class AstroCamera2Engine(
         val nrMode: String = "OFF",    // OFF | MINIMAL | FAST | HIGH_QUALITY
         val edgeMode: String = "OFF",  // OFF | FAST | HIGH_QUALITY
         val oisOff: Boolean = true,
+        val blackLevelLock: Boolean = true,
         val zoom: Float = 1f,
         val rawBypass: Boolean = false,
         val frameType: String = "LIGHT"
@@ -119,6 +120,8 @@ class AstroCamera2Engine(
         var actualExpSec: Double = clampedExpNs / 1_000_000_000.0
         var actualIso: Int = clampedIso
         var actualFocusDiopter: Double = 0.0
+        var postRawBoost: Int = 100
+        var rollingShutterMs: Double = 0.0
         var previewDataUrl: String = fallbackPreviewUrl
         var completedEmitted = false
     }
@@ -187,6 +190,7 @@ class AstroCamera2Engine(
     private var availableAwbModes: IntArray = intArrayOf()
     private var availableAfModes: IntArray = intArrayOf()
     private var availableLensShadingMapModes: IntArray = intArrayOf()
+    private var availableAntibandingModes: IntArray = intArrayOf()
     private var aeCompRange: Range<Int> = Range(0, 0)
     private var aeCompStepFloat: Float = 0.1f
 
@@ -213,6 +217,13 @@ class AstroCamera2Engine(
 
     @Volatile
     private var turboSequenceMode: Boolean = false
+
+    @Volatile
+    private var turboThumbEvery: Int = 6
+
+    fun setTurboThumbEvery(n: Int) {
+        turboThumbEvery = n.coerceIn(1, 10000)
+    }
 
     private val isRedmiDevice: Boolean = run {
         val m = Build.MANUFACTURER.lowercase()
@@ -555,6 +566,8 @@ class AstroCamera2Engine(
             put("cfaName", cfaPatternName())
             put("isRedmi", isRedmiDevice)
             put("oisAvailable", availableOisModes.contains(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF))
+            put("antibandingOffAvailable", availableAntibandingModes.contains(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_OFF))
+            put("blackLevelLockSupported", supportsManualSensor)
             put("turboSequenceMode", turboSequenceMode)
             put("pendingSaves", pendingSaves.get())
             put("minIso", isoRange.lower)
@@ -794,6 +807,8 @@ class AstroCamera2Engine(
                     task.actualExpSec = subExpNs / 1_000_000_000.0
                     task.actualIso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
                     task.actualFocusDiopter = (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble()
+                    task.postRawBoost = result.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST) ?: 100
+                    task.rollingShutterMs = (result.get(CaptureResult.SENSOR_ROLLING_SHUTTER_SKEW) ?: 0L) / 1_000_000.0
 
                     if (task.isRaw) {
                         val ts = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: -1L
@@ -934,6 +949,7 @@ class AstroCamera2Engine(
         availableAwbModes = c.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES) ?: intArrayOf()
         availableAfModes = c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: intArrayOf()
         availableLensShadingMapModes = c.get(CameraCharacteristics.STATISTICS_INFO_AVAILABLE_LENS_SHADING_MAP_MODES) ?: intArrayOf()
+        availableAntibandingModes = c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_ANTIBANDING_MODES) ?: intArrayOf()
         aeCompRange = c.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE) ?: Range(0, 0)
         aeCompStepFloat = c.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP)?.toFloat() ?: 0.1f
 
@@ -1152,6 +1168,15 @@ class AstroCamera2Engine(
         if (task.isRaw && availableLensShadingMapModes.contains(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)) {
             builder.set(CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE, CaptureRequest.STATISTICS_LENS_SHADING_MAP_MODE_ON)
         }
+        if (availableAntibandingModes.contains(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_OFF)) {
+            builder.set(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_OFF)
+        }
+        if (supportsManualSensor && task.params.blackLevelLock) {
+            try {
+                builder.set(CaptureRequest.BLACK_LEVEL_LOCK, true)
+            } catch (_: Throwable) {
+            }
+        }
         if (!task.isRaw || task.isDual) {
             builder.set(CaptureRequest.JPEG_QUALITY, 100.toByte())
             builder.set(CaptureRequest.JPEG_ORIENTATION, computeJpegOrientation())
@@ -1297,7 +1322,7 @@ class AstroCamera2Engine(
             // Skip preview restart & start exposing frame N+1 immediately while saveHandler writes frame N's DNG!
             val inflight = pendingSaves.incrementAndGet()
             val shotIdx = turboShotCounter.incrementAndGet()
-            val makeThumb = (shotIdx == 1 || shotIdx % 6 == 0)
+            val makeThumb = (shotIdx == 1 || (turboThumbEvery < 9000 && shotIdx % turboThumbEvery == 0))
             if (activeCapture?.id == task.id) {
                 activeCapture = null
                 stopCaptureTimers()
@@ -1496,7 +1521,7 @@ class AstroCamera2Engine(
             val honestExpStr = String.format(Locale.US, if (actualExpSec < 1.0) "%.2f" else "%.1f", actualExpSec)
             val honestFilename = task.filename.replace(Regex("_[0-9]+\\.[0-9]+s_"), "_${honestExpStr}s_")
             val statsDesc = if (stats != null) "|rawMed=${stats.medianVal}|clip=${"%.2f".format(stats.clipPct)}%" else ""
-            val desc = "RasedProV15|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${task.params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
+            val desc = "RasedProV16|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|boost=${task.postRawBoost}|blLock=${task.params.blackLevelLock}|fDist=${"%.2f".format(actualFocus)}D|WB=${task.params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
 
             val saved = AstroStorageHelper.saveStreamToMediaStore(
                 context = context,
@@ -1548,7 +1573,7 @@ class AstroCamera2Engine(
             val actualIso = result?.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
             val actualFocus = (result?.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: task.actualFocusDiopter.toFloat()).toDouble()
             val loc = locationProvider()
-            val comment = "RasedProV15|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${task.params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}"
+            val comment = "RasedProV16|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${task.params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}"
 
             val outFilename = if (task.isDual) task.secondaryFilename else task.filename
             var realPreviewUrl = task.fallbackPreviewUrl
@@ -1641,6 +1666,10 @@ class AstroCamera2Engine(
                 put("requestedExposureSec", task.requestedExpNs / 1_000_000_000.0)
                 put("actualIso", task.actualIso)
                 put("actualFocusDiopter", task.actualFocusDiopter)
+                put("postRawBoost", task.postRawBoost)
+                put("rollingShutterMs", task.rollingShutterMs)
+                put("blackLevelAvg", blackLevelAvg)
+                put("whiteLevel", whiteLevel)
                 put("previewDataUrl", task.previewDataUrl)
                 put("error", primary?.error ?: secondary?.error ?: "")
                 if (stats != null) {

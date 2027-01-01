@@ -49,7 +49,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "15.0.0")
+            put("appVersion", "16.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -125,6 +125,27 @@ class NativeCamera2Bridge(
     @JavascriptInterface
     fun setTurboSequenceMode(enabled: Boolean) {
         cameraEngine.setTurboSequenceMode(enabled)
+    }
+
+    @JavascriptInterface
+    fun setTurboThumbEvery(n: Int) {
+        cameraEngine.setTurboThumbEvery(n)
+    }
+
+    @JavascriptInterface
+    fun setVolumeShutterEnabled(enabled: Boolean) {
+        activity.volumeShutterEnabled = enabled
+    }
+
+    @JavascriptInterface
+    fun deleteMediaUri(uriString: String): Boolean {
+        return try {
+            if (uriString.isBlank()) return false
+            val uri = Uri.parse(uriString)
+            activity.contentResolver.delete(uri, null, null) > 0
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     @JavascriptInterface
@@ -223,6 +244,7 @@ class NativeCamera2Bridge(
             nrMode = o.optString("nrMode", "OFF"),
             edgeMode = o.optString("edgeMode", "OFF"),
             oisOff = o.optBoolean("oisOff", true),
+            blackLevelLock = o.optBoolean("blackLevelLock", true),
             zoom = o.optDouble("zoom", 1.0).toFloat(),
             rawBypass = o.optBoolean("rawBypass", false),
             frameType = o.optString("frameType", "LIGHT")
@@ -442,7 +464,7 @@ class NativeCamera2Bridge(
                     connectTimeout = 15000
                     readTimeout = 15000
                     setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "RasedProV15/15.0 Android")
+                    setRequestProperty("User-Agent", "RasedProV16/16.0 Android")
                 }
                 try {
                     val code = conn.responseCode

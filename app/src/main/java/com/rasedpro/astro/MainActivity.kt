@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
@@ -56,6 +57,9 @@ class MainActivity : AppCompatActivity() {
     private var lastRectW = -1
     private var lastRectH = -1
     private var nightRedEnabled = false
+
+    @Volatile
+    var volumeShutterEnabled = true
 
     private val permLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -535,6 +539,19 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(script, null)
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (volumeShutterEnabled &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                val k = if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) "UP" else "DOWN"
+                evalJs("window.onNativeVolumeShutter && window.onNativeVolumeShutter('$k');")
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onResume() {

@@ -243,7 +243,7 @@ object AstroStorageHelper {
             exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, stamp)
             exif.setAttribute(ExifInterface.TAG_MAKE, Build.MANUFACTURER)
             exif.setAttribute(ExifInterface.TAG_MODEL, Build.MODEL)
-            exif.setAttribute(ExifInterface.TAG_SOFTWARE, "Rased Pro V15 Capture Camera2")
+            exif.setAttribute(ExifInterface.TAG_SOFTWARE, "Rased Pro V16 Capture Camera2")
             exif.setAttribute(ExifInterface.TAG_EXPOSURE_TIME, String.format(Locale.US, "%.6f", exposureSec))
             exif.setAttribute(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY, iso.toString())
             if (focalLengthMm > 0f) {
