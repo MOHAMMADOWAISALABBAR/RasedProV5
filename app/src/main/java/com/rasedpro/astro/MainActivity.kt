@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.view.Gravity
 import android.view.TextureView
 import android.view.View
@@ -141,7 +142,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        // Initialize native sensors (RotationVector + Geomagnetic True North + LinearAccel + GPS)
+        // Initialize native sensors (RotationVector + GameRotationVector Gyro-Only + LinearAccel + GPS)
         sensorManager = AstroSensorManager(this, object : AstroSensorManager.Listener {
             override fun onOrientation(
                 azimuthTrueDeg: Double,
@@ -150,9 +151,12 @@ class MainActivity : AppCompatActivity() {
                 declinationDeg: Double,
                 source: String,
                 accuracy: Int,
-                magFieldUt: Double
+                magFieldUt: Double,
+                magExpectedUt: Double,
+                magInterference: Boolean,
+                compassMode: String
             ) {
-                val js = StringBuilder(180)
+                val js = StringBuilder(240)
                     .append("window.onNativeOrientation && window.onNativeOrientation(")
                     .append(azimuthTrueDeg).append(',')
                     .append(altitudeDeg).append(',')
@@ -160,7 +164,10 @@ class MainActivity : AppCompatActivity() {
                     .append(declinationDeg).append(',')
                     .append(JSONObject.quote(source)).append(',')
                     .append(accuracy).append(',')
-                    .append(magFieldUt).append(");")
+                    .append(magFieldUt).append(',')
+                    .append(magExpectedUt).append(',')
+                    .append(magInterference).append(',')
+                    .append(JSONObject.quote(compassMode)).append(");")
                     .toString()
                 evalJs(js)
             }
@@ -429,6 +436,32 @@ class MainActivity : AppCompatActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    fun setOledBlackoutDim(enabled: Boolean) {
+        try {
+            val lp = window.attributes
+            lp.screenBrightness = if (enabled) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            window.attributes = lp
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun openBatteryOptimizationSettings() {
+        try {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (_: Throwable) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (_: Throwable) {
+            }
         }
     }
 

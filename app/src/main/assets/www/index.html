@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>راصد برو V11 - AstroCapture TIFF 6.0 Fix</title>
+<title>راصد برو V12 — Redmi Note 14 Pro Edition</title>
 <style>
 :root{
   --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
@@ -269,7 +269,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <header class="app-header" id="appHeader">
   <div class="brand">
     <span>🌌 راصد برو</span>
-    <span class="badge" id="appModeBadge">V11 • Sequator Fix</span>
+    <span class="badge" id="appModeBadge">V12 • Redmi 14 Pro</span>
   </div>
   <div class="header-actions">
     <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
@@ -367,9 +367,14 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <span>⚙️ التحكم الاحترافي بالكاميرا (Pro)</span>
           <span class="badge" id="hwCapBadge">العتاد: جاري القراءة...</span>
         </div>
-        <button class="btn btn-qibla btn-full" id="btnVivoPreset" style="margin-bottom:8px;">
-          🚀 ضبط مثالي تلقائي لـ Vivo V23e (∞ + ISO 3200 + Virtual 8s)
-        </button>
+        <div class="grid-2" style="margin-bottom:8px;gap:6px;">
+          <button class="btn btn-qibla btn-full" id="btnRedmiPreset">
+            🚀 ضبط مثالي Redmi 14 Pro<br><small style="opacity:.85;">∞ + ISO 800 + أقصى غالق + DNG</small>
+          </button>
+          <button class="btn btn-full" id="btnVivoPreset" style="background:var(--bg2);border-color:var(--border);">
+            📱 ضبط Vivo V23e<br><small style="opacity:.85;">∞ + ISO 3200 + Virtual ×20</small>
+          </button>
+        </div>
 
         <div class="control-row">
           <div class="control-head">
@@ -393,7 +398,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
             <button class="pill" data-idx="15">Bulb 60s</button>
           </div>
           <div class="note" id="shutterHwNote" style="font-size:11px;">
-            عند تشغيل Camera2 على هاتفك Vivo V2126 (Android 14 / FULL)، سيُقرأ الحد الأقصى الحقيقي للمستشعر ومقاسه الفيزيائي مباشرة لحساب قاعدة NPF وFOV تلقائياً.
+            عند تشغيل Camera2 على <b>Redmi Note 14 Pro</b> أو <b>Vivo</b>، سيُقرأ الحد الأقصى الحقيقي للمستشعر، ونمط Bayer (GRBG/RGGB)، وفتحة العدسة ومقاسها الفيزيائي لحساب قاعدة NPF وFOV تلقائياً.
           </div>
         </div>
 
@@ -593,20 +598,20 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           </div>
         </div>
         <div class="control-row" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:7px;margin-bottom:8px;">
-          <label style="font-size:11.5px;color:var(--gold);font-weight:700;">🌟 تعريض طويل افتراضي (Virtual Shutter — لتجاوز قيد Vivo 0.40s):</label>
+          <label style="font-size:11.5px;color:var(--gold);font-weight:700;">🌟 تعريض طويل افتراضي (Virtual Shutter — اختياري لتجاوز قيد الغالق):</label>
           <select id="selVirtualBurst" style="margin-top:4px;">
-            <option value="1">إيقاف (إطارات RAW DNG فردية بالحد الأقصى للعتاد)</option>
-            <option value="10">×10 إطارات خام ← TIFF 16-bit (.tif) (≈ 4ث ضوء • ~30ث تصوير)</option>
-            <option value="20" selected>×20 إطار خام ← TIFF 16-bit (.tif) (≈ 8ث ضوء • ~1د تصوير • الأفضل)</option>
-            <option value="38">×38 إطار خام ← TIFF 16-bit (.tif) (≈ 15ث ضوء • ~2د تصوير)</option>
-            <option value="100">×100 إطار خام ← TIFF 16-bit (.tif) (≈ 40ث ضوء • ~5د تصوير)</option>
-            <option value="125">×125 إطار خام ← TIFF 16-bit (.tif) (≈ 50ث ضوء • ~6د تصوير)</option>
-            <option value="150">×150 إطار خام ← TIFF 16-bit (.tif) (≈ 60ث ضوء • ~7.5د تصوير)</option>
-            <option value="225">×225 إطار خام ← TIFF 16-bit (.tif) (≈ 90ث ضوء • ~11د تصوير)</option>
-            <option value="300">×300 إطار خام ← TIFF 16-bit (.tif) (≈ 120ث ضوء • ~15د تصوير)</option>
+            <option value="1" selected>إيقاف (موصى به لـ Redmi 14 Pro — RAW DNG + Turbo للتكديس!)</option>
+            <option value="10">×10 إطارات خام ← TIFF 16-bit (.tif) (≈ 9ث على Redmi / 4ث على Vivo)</option>
+            <option value="20">×20 إطار خام ← TIFF 16-bit (.tif) (≈ 18ث على Redmi / 8ث على Vivo)</option>
+            <option value="38">×38 إطار خام ← TIFF 16-bit (.tif)</option>
+            <option value="100">×100 إطار خام ← TIFF 16-bit (.tif)</option>
+            <option value="125">×125 إطار خام ← TIFF 16-bit (.tif)</option>
+            <option value="150">×150 إطار خام ← TIFF 16-bit (.tif)</option>
+            <option value="225">×225 إطار خام ← TIFF 16-bit (.tif)</option>
+            <option value="300">×300 إطار خام ← TIFF 16-bit (.tif)</option>
           </select>
           <div style="font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.45;">
-            يجمع N إطار <b>RAW_SENSOR</b> متتالي بجمع خطّي وحماية الإضاءات العالية داخل ملف <b>Baseline TIFF 6.0 (48-bit .tif)</b> متوافق مع Sequator وDSS وSiril. <b>مهم:</b> ثبّت الهاتف واضبط التركيز على <b>∞ (0.00D)</b>! (الوقت أعلاه محسوب فعلياً على Vivo V23e).
+            لـ <b>Redmi Note 14 Pro</b> يُنصح بـ <b>إيقاف (RAW DNG فردية) + وضع التوربو</b> لالتقاط <b>600–1200 صورة بأعلى سرعة</b> ثم دمجها في الحاسوب (بما في ذلك Malvar 5×5 و2× Drizzle!). أو اختر ×10–×20 لإخراج <b>Baseline TIFF 6.0</b> جاهز لـ Sequator مباشرةً.
           </div>
         </div>
         <div class="grid-2" style="margin-bottom:6px;">
@@ -630,9 +635,14 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
         <div style="font-size:11px;color:var(--accent);margin-bottom:6px;font-variant-numeric:tabular-nums;" id="seqEtaLbl">
           المدة التقديرية للجلسة: -- | رمز الجلسة: --
         </div>
-        <div class="row" style="margin-bottom:8px;font-size:11.5px;gap:10px;">
+        <div class="note" id="storageThermalStrip" style="font-size:11px;margin-bottom:6px;padding:6px 8px;">
+          💾 المساحة: -- GB | 🌡 الحرارة: --°C
+        </div>
+        <div class="row" style="margin-bottom:8px;font-size:11.5px;gap:10px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkTurboSeq" checked> ⚡ توربو DNG (أسرع 2×!)</label>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkAutoSave" checked> حفظ تلقائي</label>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkRetakeShaken" checked> إعادة عند الاهتزاز</label>
+          <button type="button" class="btn btn-sm" id="btnHyperOsBattery" style="padding:3px 7px;font-size:10.5px;">🔋 منع إغلاق HyperOS</button>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkBeep" checked> 🔊 نغمة</label>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkVibrate" checked> 📳 اهتزاز</label>
         </div>
@@ -875,8 +885,12 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
         <div class="note" id="calRefHint" style="margin-bottom:8px;">
           وجّه أعلى الهاتف أفقياً نحو <b>اتجاه القبلة المعروف لديك</b> (داخل المنزل أو خارجه)، ثم اضغط الزر أدناه ليحسب التطبيق خطأ البوصلة ويصححه فوراً.
         </div>
+        <div class="pill-group" style="margin-bottom:8px;" id="compassModePills">
+          <button class="pill active" id="btnCompModeAuto" data-cmode="AUTO">🧭 تلقائي (بوصلة)</button>
+          <button class="pill" id="btnCompModeGyro" data-cmode="GYRO">🎯 جيروسكوب فقط (حل مشكلة Redmi!)</button>
+        </div>
         <button class="btn btn-qibla btn-full" id="btnAutoCalibrate" style="margin-bottom:8px;">
-          ✅ احسب خطأ البوصلة وصحّحه الآن
+          ✅ قفل ومعايرة البوصلة/الجيروسكوب على هذا الهدف الآن
         </button>
         <div class="note warn" id="calResultBox" style="display:none;"></div>
 
@@ -1290,18 +1304,24 @@ function updateSessionEta(){
   const sh = getEffectiveShutter().sec;
   const maxHw = state.nativeCamInfo?.maxExpSec || 60;
   const realSh = isNativeApk && state.nativeCamInfo ? Math.min(sh, maxHw) : sh;
-  // Measured on Vivo V2126 (V23e): STILL_CAPTURE RAW pipeline adds ~2.64s overhead per sub-frame
-  // (~61s per x20 virtual frame at 0.40s, ~3.8s per single DNG frame at 0.40s).
-  const perSub = isNativeApk ? (realSh + 2.64) : realSh;
+  const perSub = isNativeApk
+    ? (realSh + ((state.nativeCamInfo?.isRedmi && $('chkTurboSeq')?.checked) ? 0.45 : (state.nativeCamInfo?.isRedmi ? 1.55 : 2.64)))
+    : realSh;
+  const turboOn = isNativeApk && vCount === 1 && $('chkTurboSeq')?.checked && (fmtOrDefault() === 'dng');
   const perStep = vCount > 1
     ? (vCount * perSub + 1.5) * brCount
-    : (isNativeApk ? (realSh + 3.4) : (realSh + 0.8)) * brCount;
+    : (isNativeApk
+        ? (turboOn ? (realSh + 0.35) : (realSh + (state.nativeCamInfo?.isRedmi ? 1.58 : 3.4)))
+        : (realSh + 0.8)) * brCount;
   const totalSec = delay + count * perStep + Math.max(0, count - 1) * interval;
   const remShots = state.seqRunning ? Math.max(0, state.seqTotal - state.seqDone) : count;
   const remSec = state.seqRunning ? remShots * (perStep + interval) : totalSec;
-  const vTxt = vCount > 1 ? ` ×${vCount} Virtual` : '';
-  $('seqEtaLbl').textContent = `الإجمالي: ${count*brCount} إطار${vTxt} (${fmtDuration(totalSec)}) | المتبقي: ${fmtDuration(remSec)} | الجلسة: ${state.sessionId}`;
+  const vTxt = vCount > 1 ? ` ×${vCount} Virtual` : (turboOn ? ' ⚡Turbo' : '');
+  const estMb = (state.nativeCamInfo?.isRedmi ? 24.1 : 16.0);
+  const needGb = (count * brCount * estMb / 1024).toFixed(1);
+  $('seqEtaLbl').textContent = `الإجمالي: ${count*brCount} إطار${vTxt} (${fmtDuration(totalSec)}) | الحجم ≈ ${needGb}GB | المتبقي: ${fmtDuration(remSec)} | ${state.sessionId}`;
 }
+function fmtOrDefault(){ try{ return $('selFormat').value; }catch(e){ return 'dng'; } }
 
 /* ==================== DPR CANVAS HELPER ==================== */
 function ensureCanvasDPR(canvas, cssHeight){
@@ -1580,12 +1600,21 @@ window.onNativeCameraInfo = function(raw){
     if(maxS > 0){
       const btnMax = $('btnMaxShutter');
       btnMax.style.display = 'inline-block';
-      btnMax.textContent = `⚡ أقصى غالق (${maxS.toFixed(1)}s)`;
+      btnMax.textContent = `⚡ أقصى غالق (${maxS.toFixed(2)}s)`;
+      const cfaTxt = info.cfaName ? ` • CFA: <b>${info.cfaName}</b>` : '';
+      const capTxt = info.halCapped ? ` <span style="color:var(--warn);">(مقيّد من HyperOS/HAL عن ${Number(info.rawMaxExpSec||0).toFixed(1)}s!)</span>` : '';
+      const modelBadge = info.isRedmi ? ' • <b>وضع Redmi/Xiaomi ⚡</b>' : '';
       $('shutterHwNote').innerHTML =
-        `📡 <b>عتاد Camera2 الفعلي (عدسة #${info.cameraId||'0'} • ${info.hwLevel}):</b> ` +
-        `الغالق من <b>1/${Math.round(1/Math.max(minS,0.00001))}s</b> حتى <b>${maxS.toFixed(2)}s</b> • ` +
-        `ISO <b>${info.minIso}–${info.maxIso}</b> • RAW DNG: <b>${info.supportsRaw ? 'مدعوم ✅ ' + info.rawSize : 'غير متاح'}</b> • ` +
-        `Pitch: <b>${Number(info.pixelPitchUm||0).toFixed(2)}µm</b>.`;
+        `📡 <b>عتاد Camera2 الفعلي (#${info.cameraId||'0'} • ${info.hwLevel}${modelBadge}):</b> ` +
+        `الغالق الفعلي حتى <b>${maxS.toFixed(2)}s</b>${capTxt} • ` +
+        `ISO <b>${info.minIso}–${info.maxIso}</b> • RAW: <b>${info.supportsRaw ? '✅ ' + info.rawSize : 'غير متاح'}</b>${cfaTxt} • ` +
+        `f/<b>${Number(info.apertureF||0).toFixed(2)}</b> • <b>${Number(info.focalLengthMm||0).toFixed(1)}mm</b>.`;
+      // Auto-select honest Redmi defaults on first launch for Xiaomi/Redmi phones!
+      if(info.isRedmi && !state.redmiAutoApplied){
+        state.redmiAutoApplied = true;
+        $('appModeBadge').textContent = 'V12 • Redmi 14 Pro ⚡';
+        $('selVirtualBurst').value = '1';
+      }
     }
     computeNpfAndFov(info);
     updateHudLabels();
@@ -1658,6 +1687,15 @@ window.onNativeCaptureComplete = function(raw){
   try{ res = typeof raw === 'string' ? JSON.parse(raw) : raw; }
   catch(e){ res = { success:false, error:'تعذر قراءة رد Camera2' }; }
   if(res.success){
+    if(res.queued){
+      // Pipelined Turbo DNG frame handed safely to saveThread while next exposure starts immediately!
+      if(state.pendingCaptureResolve){
+        const fn = state.pendingCaptureResolve;
+        state.pendingCaptureResolve = null;
+        fn(res);
+      }
+      return;
+    }
     feedback('done', 40);
     const mb = res.bytes ? ` (${(res.bytes/1048576).toFixed(1)} MB)` : '';
     let rawLine = '';
@@ -1720,7 +1758,7 @@ window.onNativePermissionsResult = function(perms){
   renderDiagnostics();
 };
 
-window.onNativeOrientation = function(azTrue, altDeg, rollDeg, declDeg, src, acc, magUt){
+window.onNativeOrientation = function(azTrue, altDeg, rollDeg, declDeg, src, acc, magUt, magExpUt, magBad, compMode){
   state.nativeSensorsActive = true;
   state.rawHeading = azTrue;
   state.pitch = Math.max(-90, Math.min(90, state.invertPitch ? -altDeg : altDeg));
@@ -1728,12 +1766,16 @@ window.onNativeOrientation = function(azTrue, altDeg, rollDeg, declDeg, src, acc
   state.declinationDeg = declDeg;
   state.magAccuracy = acc;
   if(typeof magUt === 'number' && magUt > 0) state.magFieldUt = magUt;
+  if(typeof magExpUt === 'number' && magExpUt > 0) state.magExpectedUt = magExpUt;
+  state.magInterference = !!magBad;
+  if(typeof compMode === 'string' && compMode) state.compassMode = compMode;
   state.compassSource = src;
   const accLabels = ['غير موثوق ⚠', 'منخفضة ⚠', 'متوسطة', 'عالية ✓'];
   $('compSrcBadge').textContent = `${src} • ${accLabels[acc] || acc}`;
   const dbg = $('sensorDebugLbl');
   if(dbg){
-    dbg.textContent = `شمال حقيقي (${declDeg>=0?'+':''}${declDeg.toFixed(1)}°) | ارتفاع: ${state.pitch.toFixed(1)}° | مغناطيس: ${state.magFieldUt.toFixed(0)}µT`;
+    const expTxt = state.magExpectedUt ? ` (المتوقع ~${state.magExpectedUt.toFixed(0)}µT)` : '';
+    dbg.textContent = `شمال حقيقي (${declDeg>=0?'+':''}${declDeg.toFixed(1)}°) | ارتفاع: ${state.pitch.toFixed(1)}° | مغناطيس: ${state.magFieldUt.toFixed(0)}µT${expTxt}${state.magInterference && state.compassMode!=='GYRO' ? ' ⚠ تشويش!' : ''}`;
   }
   updateBubbleAndMagUI();
   updateStability();
@@ -1767,7 +1809,8 @@ function updateAstroGuard(){
   const maxHw = state.nativeCamInfo?.maxExpSec || 0;
   const reqSec = getEffectiveShutter().sec;
   if(isNativeApk && maxHw > 0 && vCount === 1 && reqSec > maxHw * 1.15){
-    warnings.push(`⚠️ <b>تقييد غالق Vivo:</b> المستشعر يسمح بـ <b>${maxHw.toFixed(2)}s</b> كحد أقصى لكل لقطة مفردة (وليس ${reqSec.toFixed(1)}s). فعّل <b>Virtual Shutter (×20 أو ×100–×300 للـ 40–120ث)</b> لتجاوز هذا القيد، أو ارفع ISO إلى 3200!`);
+    const phoneNm = state.nativeCamInfo?.isRedmi ? 'Redmi/HyperOS' : 'المستشعر';
+    warnings.push(`⚠️ <b>تقييد غالق ${phoneNm}:</b> الحد الفعلي <b>${maxHw.toFixed(2)}s</b> لكل لقطة مفردة (بدل ${reqSec.toFixed(1)}s). سيُسجّل الاسم بالوقت الحقيقي دائماً، ولزيادة الإشارة التقط <b>300–700 إطار DNG بالتتابع التوربيني ⚡</b> (أو فعّل Virtual Shutter).`);
   }
   if(fType === 'LIGHT' && vCount >= 100){
     const estSec = Math.round(vCount * (maxHw > 0 ? Math.min(reqSec, maxHw) : 0.4));
@@ -1806,7 +1849,7 @@ window.onNativeLiveTelemetry = function(expSec, iso, focusDiopter){
 };
 
 window.onAndroidBackPressed = function(){
-  if($('blackoutOverlay').classList.contains('show')){ $('blackoutOverlay').classList.remove('show'); syncNativePreviewRect(true); return true; }
+  if($('blackoutOverlay').classList.contains('show')){ $('blackoutOverlay').classList.remove('show'); if(isNativeApk && bridge.setOledBlackoutDim) try{bridge.setOledBlackoutDim(false);}catch(e){} syncNativePreviewRect(true); return true; }
   if($('lastShotModal').classList.contains('show')){ $('lastShotModal').classList.remove('show'); syncNativePreviewRect(true); return true; }
   if($('permModal').classList.contains('show')){ $('permModal').classList.remove('show'); syncNativePreviewRect(true); return true; }
   return false;
@@ -1824,6 +1867,21 @@ function pollBattery(){
     tEl.textContent = b.tempC > 0 ? `${b.tempC.toFixed(1)}°C` : '--°C';
     tEl.style.color = b.tempC >= 40 ? 'var(--err)' : (b.tempC >= 35 ? 'var(--warn)' : 'var(--ok)');
   }catch(e){}
+  if(isNativeApk && typeof bridge.getStorageInfoJson === 'function'){
+    try{
+      const st = JSON.parse(bridge.getStorageInfoJson());
+      const th = (typeof bridge.getThermalInfoJson === 'function') ? JSON.parse(bridge.getThermalInfoJson()) : { tempC: state.batteryTempC, statusLabel: 'طبيعي', statusCode: 0 };
+      state.storageAvailGb = Number(st.availGb);
+      state.storageMaxFrames = Number(st.estMaxFrames || 0);
+      const strip = $('storageThermalStrip');
+      if(strip){
+        const warnLow = st.availGb >= 0 && st.availGb < 3.0;
+        const warnHot = th.tempC >= 40 || th.statusCode >= 3;
+        strip.className = (warnLow || warnHot) ? 'note warn' : 'note ok';
+        strip.innerHTML = `💾 <b>المساحة المتاحة:</b> ${st.availGb >= 0 ? st.availGb.toFixed(1) + ' GB (~' + st.estMaxFrames + ' DNG)' : '--'} &nbsp;|&nbsp; 🌡 <b>الحرارة:</b> ${th.tempC > 0 ? th.tempC.toFixed(1) + '°C' : '--'} (${th.statusLabel||'طبيعي'})`;
+      }
+    }catch(e){}
+  }
 }
 
 function updateBubbleAndMagUI(){
@@ -1843,12 +1901,15 @@ function updateBubbleAndMagUI(){
   const mv = $('magFieldVal'), mn = $('magFieldNote');
   if(mv && state.magFieldUt > 0){
     mv.textContent = `${state.magFieldUt.toFixed(1)} µT`;
-    if(state.magFieldUt > 75 || state.magFieldUt < 20){
+    if(state.compassMode === 'GYRO'){
+      mv.style.color = 'var(--ok)';
+      mn.textContent = 'وضع الجيروسكوب فقط نشط 🎯 (معزول تماماً عن تشويش البوصلة!)';
+    } else if(state.magInterference || state.magFieldUt > 70 || state.magFieldUt < 22){
       mv.style.color = 'var(--err)';
-      mn.textContent = '⚠️ تشويش مغناطيسي! أبعد الجراب/الحامل المعدني أو حرّك الهاتف رقم 8.';
+      mn.textContent = '⚠️ تشويش مغناطيسي / خلل بوصلة Redmi! فعّل زر «🎯 جيروسكوب فقط» أعلى البطاقة الآن.';
     } else {
       mv.style.color = 'var(--ok)';
-      mn.textContent = 'المجال طبيعي ✅ (35–60 µT)';
+      mn.textContent = 'المجال طبيعي ✅';
     }
   }
 }
@@ -2173,12 +2234,27 @@ function startSequence(){
   if(state.seqRunning) return;
   state.sessionId = makeSessionId();
   const total = Math.max(1, parseInt($('inpCount').value) || 10);
+  const fmt = $('selFormat').value;
   const intervalSec = Math.max(0, parseInt($('inpInterval').value) || 0);
   const delaySec = Math.max(0, parseInt($('inpDelay').value) || 0);
   state.seqRunning = true; state.seqDone = 0; state.seqTotal = total;
   $('btnStartSeq').disabled = true; $('btnSingleShot').disabled = true; $('btnStopSeq').disabled = false;
   $('seqStatusBadge').textContent = 'يعمل...'; $('seqProgress').style.width = '0%';
   updateSessionEta();
+  const turboUse = isNativeApk && ($('chkTurboSeq')?.checked) && fmt === 'dng' && (parseInt($('selVirtualBurst').value)||1) === 1;
+  if(isNativeApk && typeof bridge.setTurboSequenceMode === 'function'){
+    try{ bridge.setTurboSequenceMode(!!turboUse); }catch(e){}
+  }
+  if(isNativeApk && typeof bridge.getStorageInfoJson === 'function'){
+    try{
+      const st = JSON.parse(bridge.getStorageInfoJson());
+      if(st.availGb >= 0 && st.availGb < 2.0){
+        showToast('🚨 المساحة المتاحة أقل من 2 GB! تم إيقاف التتابع لحماية ملفاتك.', true);
+        stopSequence('🚨 توقف تلقائي: المساحة الحرة أقل من 2 GB.');
+        return;
+      }
+    }catch(e){}
+  }
   if(isNativeApk){ try{ bridge.setKeepScreenOn(true); bridge.setWakeLock(true); }catch(e){} }
 
   let countdown = delaySec;
@@ -2199,6 +2275,15 @@ function startSequence(){
     if(res.retried){ state.seqTimer = setTimeout(runNextShot, 1500); return; }
     state.seqDone++;
     updateSessionEta();
+    if(isNativeApk && state.seqDone % 25 === 0 && typeof bridge.getStorageInfoJson === 'function'){
+      try{
+        const st = JSON.parse(bridge.getStorageInfoJson());
+        if(st.availGb >= 0 && st.availGb < 1.8){
+          stopSequence(`🚨 توقف آمن عند ${state.seqDone} صورة: المساحة المتاحة هبطت لأقل من 1.8 GB!`);
+          return;
+        }
+      }catch(e){}
+    }
     $('seqProgress').style.width = Math.round((state.seqDone/state.seqTotal)*100) + '%';
     $('seqMsg').textContent = `✅ تم التقاط ${state.seqDone} / ${state.seqTotal} (${res.filename})`;
     $('blackoutStatus').textContent = `تم التقاط ${state.seqDone} / ${state.seqTotal}`;
@@ -2216,7 +2301,11 @@ function stopSequence(msg){
   state.seqRunning = false;
   if(state.seqTimer) clearTimeout(state.seqTimer);
   if(isNativeApk){
-    try{ if(state.pendingCaptureResolve) bridge.cancelCapture(); bridge.setWakeLock(false); bridge.setKeepScreenOn(false); }catch(e){}
+    try{
+      if(typeof bridge.setTurboSequenceMode === 'function') bridge.setTurboSequenceMode(false);
+      if(state.pendingCaptureResolve) bridge.cancelCapture();
+      bridge.setWakeLock(false); bridge.setKeepScreenOn(false);
+    }catch(e){}
   }
   $('vfExpBanner').classList.remove('show');
   $('btnStartSeq').disabled = false; $('btnSingleShot').disabled = false; $('btnStopSeq').disabled = true;
@@ -2300,7 +2389,19 @@ function updateQiblaUI(){
 }
 function autoCalibrateCompass(){
   const ref = getReferenceTrueAzimuth($('selCalRef').value), box = $('calResultBox'); box.style.display = 'block';
-  if(state.rawHeading === null){ box.className='note warn'; box.innerHTML='⚠️ لم تصل قراءة بوصلة بعد.'; return; }
+  if(state.rawHeading === null){ box.className='note warn'; box.innerHTML='⚠️ لم تصل قراءة بوصلة/جيروسكوب بعد.'; return; }
+  if(isNativeApk && typeof bridge.calibrateCompassToAzimuth === 'function'){
+    try{
+      const off = Number(bridge.calibrateCompassToAzimuth(ref.az));
+      state.compassOffset = 0; localStorage.setItem('astro_comp_offset', 0);
+      $('rngOffset').value = 0; $('valOffsetSlider').textContent = '0.0°';
+      state.compassMode = 'GYRO';
+      $('btnCompModeGyro')?.classList.add('active'); $('btnCompModeAuto')?.classList.remove('active');
+      box.className = 'note ok';
+      box.innerHTML = `✅ <b>تم قفل الجيروسكوب على ${ref.name} (${ref.az.toFixed(1)}°)!</b><br>إزاحة الجيرو الداخلية: <b>${off>=0?'+':''}${off.toFixed(1)}°</b> — محصّن تماماً ضد تشويش بوصلة Redmi!`;
+      return;
+    }catch(e){}
+  }
   const err = norm180(ref.az - state.rawHeading);
   state.compassOffset = Math.round(err*10)/10; localStorage.setItem('astro_comp_offset', state.compassOffset);
   $('rngOffset').value = state.compassOffset; $('valOffsetSlider').textContent = state.compassOffset.toFixed(1)+'°';
@@ -3017,7 +3118,7 @@ function renderDiagnostics(){
   let dev = null; if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
   const info = state.nativeCamInfo, items = [];
   if(isNativeApk){
-    items.push(['الإصدار والمحرك', 'راصد برو V11 • TIFF 6.0 (.tif) + Real Vivo ETA ✓', 'tag-ok']);
+    items.push(['الإصدار والمحرك', 'راصد برو V12 • Redmi 14 Pro Turbo + Gyro + HP3 WB ✓', 'tag-ok']);
     items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
     items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
     items.push(['البطارية والحرارة', state.batteryPct>=0 ? `${state.batteryPct}% • ${state.batteryTempC.toFixed(1)}°C` : '--', state.batteryTempC>=40?'tag-err':'tag-ok']);
@@ -3036,7 +3137,7 @@ function renderDiagnostics(){
     items.push(['مجلد الصور الخام', 'Pictures/RasedProV5/<FrameType>', 'tag-ok']);
     items.push(['مجلد التقارير', 'Downloads/RasedProV5/Logs', 'tag-ok']);
     $('diagAdvice').className = 'note ok';
-    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V11</b> يعمل بمحرك Camera2 Pro: تصدير <b>Baseline TIFF 6.0 (.tif)</b> متوافق مع Sequator (بشرائط 64 صفاً ووسوم XRes/YRes/SampleFormat) + حاسبة وقت فعلية على Vivo V23e (~61ث لكل ×20) + حماية الإضاءات العالية.';
+    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V12 (إصدار Redmi Note 14 Pro)</b> يعمل بمحرك Camera2 Pro: تتابع توربيني <b>Turbo DNG</b> (حفظ متوازٍ بـ 4 حواجز) + اسم ملف صادق بالزمن الفعلي (0.90s!) + معاينة تلقائية بدون الفلتر الأخضر على <b>GRBG HP3</b> + وضع <b>جيروسكوب فقط</b> لمكافحة تشويش البوصلة + حارس مساحة وحرارة + توافق كامل مع Vivo وSequator.';
   } else {
     items.push(['الوضع', 'متصفح ويب (بدون جسر Camera2)', 'tag-warn']);
     $('diagAdvice').className = 'note warn';
@@ -3137,11 +3238,11 @@ $('btnAfLock').addEventListener('click', () => {
   else showToast('متاح داخل تطبيق APK (Camera2 فقط).', true);
 });
 
-$('btnBlackout').addEventListener('click', () => { $('blackoutOverlay').classList.add('show'); if(isNativeApk){ try{ bridge.setKeepScreenOn(true); }catch(e){} } syncNativePreviewRect(true); });
+$('btnBlackout').addEventListener('click', () => { $('blackoutOverlay').classList.add('show'); if(isNativeApk){ try{ bridge.setKeepScreenOn(true); if(bridge.setOledBlackoutDim) bridge.setOledBlackoutDim(true); }catch(e){} } syncNativePreviewRect(true); });
 let lastTap = 0;
 $('blackoutOverlay').addEventListener('click', () => {
   const now = Date.now();
-  if(now - lastTap < 400){ $('blackoutOverlay').classList.remove('show'); if(isNativeApk && !state.seqRunning){ try{ bridge.setKeepScreenOn(false); }catch(e){} } syncNativePreviewRect(true); }
+  if(now - lastTap < 400){ $('blackoutOverlay').classList.remove('show'); if(isNativeApk){ try{ if(bridge.setOledBlackoutDim) bridge.setOledBlackoutDim(false); if(!state.seqRunning) bridge.setKeepScreenOn(false); }catch(e){} } syncNativePreviewRect(true); }
   lastTap = now;
 });
 
@@ -3298,6 +3399,26 @@ $('selFrameType').addEventListener('change', e => {
   }
   applyCameraConstraints();
 });
+$('btnRedmiPreset').addEventListener('click', () => {
+  state.focus = 100; $('rngFocus').value = 100;
+  state.iso = Math.min(parseInt($('rngIso').max) || 6400, 800); $('rngIso').value = state.iso;
+  state.wbMode = 'AUTO'; $('selWbMode').value = 'AUTO';
+  state.nrMode = 'OFF'; $('selNrMode').value = 'OFF';
+  state.edgeMode = 'OFF'; $('selEdgeMode').value = 'OFF';
+  state.oisOff = true; $('chkOisOff').checked = true;
+  $('selFormat').value = 'dng';
+  $('selVirtualBurst').value = '1';
+  if($('chkTurboSeq')) $('chkTurboSeq').checked = true;
+  $('inpInterval').value = 0;
+  $('inpCount').value = 300;
+  if(state.nativeCamInfo?.maxExpSec > 0){
+    state.customShutterSec = Number(state.nativeCamInfo.maxExpSec);
+    state.customShutterLabel = `MAX ${state.customShutterSec.toFixed(2)}s`;
+  }
+  document.querySelectorAll('#isoPresets .pill').forEach(p => p.classList.toggle('active', parseInt(p.dataset.iso) === state.iso));
+  applyCameraConstraints(); updateSessionEta(); updateAstroGuard();
+  showToast('🚀 تم تطبيق إعداد Redmi Note 14 Pro المثالي: ∞ + ISO 800 + أقصى غالق + OIS OFF + RAW DNG + Turbo ⚡!');
+});
 $('btnVivoPreset').addEventListener('click', () => {
   state.focus = 100; $('rngFocus').value = 100;
   state.iso = Math.min(parseInt($('rngIso').max) || 6400, 3200); $('rngIso').value = state.iso;
@@ -3319,8 +3440,22 @@ $('btnVivoPreset').addEventListener('click', () => {
   showToast('🚀 تم تطبيق إعداد Vivo V23e المثالي: ∞ + ISO 3200 + 3800K + Virtual ×20 (≈8s)! يتوفر أيضاً ×100–×300 لـ 40–120ث.');
 });
 
-['selFormat','inpCount','inpInterval','inpDelay','chkBeep','chkVibrate','selBracket','selBracketStep','selVirtualBurst'].forEach(id => {
-  $(id).addEventListener('change', () => { updateSessionEta(); updateAstroGuard(); savePrefs(); });
+['selFormat','inpCount','inpInterval','inpDelay','chkBeep','chkVibrate','selBracket','selBracketStep','selVirtualBurst','chkTurboSeq'].forEach(id => {
+  if($(id)) $(id).addEventListener('change', () => { updateSessionEta(); updateAstroGuard(); savePrefs(); });
+});
+if($('btnHyperOsBattery')) $('btnHyperOsBattery').addEventListener('click', () => {
+  if(isNativeApk && typeof bridge.openBatteryOptimizationSettings === 'function') bridge.openBatteryOptimizationSettings();
+  else showToast('متاح داخل تطبيق APK على الهاتف فقط.');
+});
+['btnCompModeAuto','btnCompModeGyro'].forEach(id => {
+  if($(id)) $(id).addEventListener('click', e => {
+    const mode = e.currentTarget.dataset.cmode;
+    state.compassMode = mode;
+    $('btnCompModeAuto').classList.toggle('active', mode==='AUTO');
+    $('btnCompModeGyro').classList.toggle('active', mode==='GYRO');
+    if(isNativeApk && typeof bridge.setCompassMode === 'function') bridge.setCompassMode(mode);
+    showToast(mode==='GYRO' ? '🎯 تم تفعيل وضع الجيروسكوب فقط — محصّن ضد تشويش Redmi!' : '🧭 تم العودة للوضع التلقائي (بوصلة + جيرو).');
+  });
 });
 
 $('btnStartSeq').addEventListener('click', startSequence);
@@ -3353,7 +3488,7 @@ $('selCalRef').addEventListener('change', e => {
 $('btnAutoCalibrate').addEventListener('click', autoCalibrateCompass);
 $('rngOffset').addEventListener('input', e => { state.compassOffset=parseFloat(e.target.value); localStorage.setItem('astro_comp_offset',state.compassOffset); $('valOffsetSlider').textContent=state.compassOffset.toFixed(1)+'°'; });
 $('btnFlip180').addEventListener('click', () => { state.compassOffset=norm180(state.compassOffset+180); localStorage.setItem('astro_comp_offset',state.compassOffset); $('rngOffset').value=state.compassOffset; $('valOffsetSlider').textContent=state.compassOffset.toFixed(1)+'°'; });
-$('btnResetOffset').addEventListener('click', () => { state.compassOffset=0; localStorage.setItem('astro_comp_offset',0); $('rngOffset').value=0; $('valOffsetSlider').textContent='0.0°'; });
+$('btnResetOffset').addEventListener('click', () => { state.compassOffset=0; localStorage.setItem('astro_comp_offset',0); $('rngOffset').value=0; $('valOffsetSlider').textContent='0.0°'; if(isNativeApk && typeof bridge.resetCompassGyroOffset === 'function') try{ bridge.resetCompassGyroOffset(); }catch(e){} });
 $('btnEnableSensors').addEventListener('click', enableSensors);
 $('btnGetGps').addEventListener('click', requestGps);
 $('btnApplyCoords').addEventListener('click', () => {
@@ -3386,7 +3521,7 @@ $('btnExportCsv').addEventListener('click', () => {
 });
 $('btnExportJson').addEventListener('click', () => {
   if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها.', true); return; }
-  saveTextFile(JSON.stringify({ app:'RasedProV11', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
+  saveTextFile(JSON.stringify({ app:'RasedProV12', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, compassMode:state.compassMode||'AUTO', qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
 });
 
 /* ==================== INIT ==================== */
@@ -3407,7 +3542,7 @@ $('rngOffset').value = state.compassOffset;
 $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
 
 if(!isNativeApk){
-  $('appModeBadge').textContent = 'V11 • وضع المتصفح';
+  $('appModeBadge').textContent = 'V12 • وضع المتصفح';
   $('selFormat').value = 'tiff';
   $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
 } else {

@@ -45,6 +45,7 @@ import java.nio.ByteOrder
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.atan
@@ -219,6 +220,37 @@ class AstroCamera2Engine(
     private var captureWatchdogRunnable: Runnable? = null
     private var captureTickerRunnable: Runnable? = null
     private val captureSeq = AtomicLong(0L)
+    private val pendingSaves = AtomicInteger(0)
+    private val turboShotCounter = AtomicInteger(0)
+
+    @Volatile
+    private var turboSequenceMode: Boolean = false
+
+    private val isRedmiDevice: Boolean = run {
+        val m = Build.MANUFACTURER.lowercase()
+        val md = Build.MODEL.lowercase()
+        m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") || md.contains("redmi") || md.contains("2409") || md.contains("2411")
+    }
+
+    fun setTurboSequenceMode(enabled: Boolean) {
+        val changed = (turboSequenceMode != enabled)
+        turboSequenceMode = enabled
+        if (!enabled && changed && isOpenRequested && activeCapture == null) {
+            // Ensure preview returns cleanly after a turbo burst sequence finishes!
+            restartPreviewAfterCapture()
+        }
+        if (enabled) {
+            turboShotCounter.set(0)
+        }
+    }
+
+    private fun cfaPatternName(): String = when (cfaPattern) {
+        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_BGGR -> "BGGR"
+        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GRBG -> "GRBG"
+        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GBRG -> "GBRG"
+        CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_RGGB -> "RGGB"
+        else -> "UNKNOWN"
+    }
 
     // AF lock state
     @Volatile
@@ -478,14 +510,20 @@ class AstroCamera2Engine(
                 val hasRaw = hasRawCap && !rawSizes.isNullOrEmpty()
                 val focals = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
                 val focalStr = if (focals != null && focals.isNotEmpty()) "${"%.1f".format(focals[0])}mm" else ""
+                val apertures = c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES)
+                val apStr = if (apertures != null && apertures.isNotEmpty()) "f/${"%.2f".format(apertures[0])}" else ""
                 val exp = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
-                val maxSec = if (exp != null) exp.upper / 1_000_000_000.0 else 0.0
+                val mfd = c.get(CameraCharacteristics.SENSOR_INFO_MAX_FRAME_DURATION) ?: 0L
+                val rawMax = exp?.upper ?: 0L
+                val effMax = if (mfd >= (exp?.lower ?: 0L) && mfd > 0L) min(rawMax, mfd) else rawMax
+                val maxSec = effMax / 1_000_000_000.0
+                val isPrimaryRaw = facing == CameraCharacteristics.LENS_FACING_BACK && hasRaw
                 val obj = JSONObject().apply {
                     put("id", id)
                     put("facing", facing)
                     put(
                         "label",
-                        "عدسة #$id ($facingLabel ${if (focalStr.isNotEmpty()) focalStr else ""}${if (hasRaw) " • RAW DNG" else ""}${if (maxSec > 0) " • ${"%.1f".format(maxSec)}s" else ""})"
+                        "${if (isPrimaryRaw) "⭐ " else ""}عدسة #$id ($facingLabel ${if (focalStr.isNotEmpty()) focalStr else ""}${if (apStr.isNotEmpty()) " $apStr" else ""}${if (hasRaw) " • RAW DNG" else ""}${if (maxSec > 0) " • ${"%.2f".format(maxSec)}s" else ""})"
                     )
                     put("supportsRaw", hasRaw)
                     put("maxExpSec", maxSec)
@@ -525,6 +563,12 @@ class AstroCamera2Engine(
             put("maxExpSec", effectiveMaxExposureNs() / 1_000_000_000.0)
             put("rawMaxExpSec", expRangeNs.upper / 1_000_000_000.0)
             put("maxFrameDurationSec", maxFrameDurationNs / 1_000_000_000.0)
+            put("halCapped", expRangeNs.upper > effectiveMaxExposureNs() * 11L / 10L)
+            put("cfaName", cfaPatternName())
+            put("isRedmi", isRedmiDevice)
+            put("oisAvailable", availableOisModes.contains(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF))
+            put("turboSequenceMode", turboSequenceMode)
+            put("pendingSaves", pendingSaves.get())
             put("minIso", isoRange.lower)
             put("maxIso", isoRange.upper)
             put("minFocusDistance", minFocusDistance.toDouble())
@@ -985,7 +1029,8 @@ class AstroCamera2Engine(
         val surfaces = mutableListOf(pSurface, jReader.surface)
         if (includeRaw && rawSize != null) {
             val rSize = rawSize!!
-            val rReader = ImageReader.newInstance(rSize.width, rSize.height, ImageFormat.RAW_SENSOR, 2)
+            // Depth 4 lets sensor expose frame N+1 while saveThread writes frame N's 24MB DNG in parallel!
+            val rReader = ImageReader.newInstance(rSize.width, rSize.height, ImageFormat.RAW_SENSOR, 4)
             rReader.setOnImageAvailableListener({ reader ->
                 val img = reader.acquireNextImage() ?: return@setOnImageAvailableListener
                 val task = activeRawTask
@@ -1272,8 +1317,44 @@ class AstroCamera2Engine(
             accumulateVirtualSubFrame(task, img, result)
             return
         }
-        restartPreviewAfterCapture()
-        saveHandler?.post { saveRawDng(task, chars, img, result) }
+        val useTurboPipe = turboSequenceMode && !task.isDual && task.isRaw
+        if (useTurboPipe) {
+            // Pipelined Turbo Burst for Redmi Note 14 Pro:
+            // Skip preview restart & start exposing frame N+1 immediately while saveHandler writes frame N's DNG!
+            val inflight = pendingSaves.incrementAndGet()
+            val shotIdx = turboShotCounter.incrementAndGet()
+            val makeThumb = (shotIdx == 1 || shotIdx % 6 == 0)
+            if (activeCapture?.id == task.id) {
+                activeCapture = null
+                stopCaptureTimers()
+            }
+            // Wait-free emission if write queue has headroom (<= 2 pending DNGs ≈ 48 MB RAM max!)
+            if (inflight <= 2) {
+                val quickJson = JSONObject().apply {
+                    put("success", true)
+                    put("queued", true)
+                    put("filename", task.filename)
+                    put("format", "DNG")
+                    put("actualExposureSec", (result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: task.clampedExpNs) / 1_000_000_000.0)
+                    put("actualIso", result.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso)
+                    put("actualFocusDiopter", (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble())
+                    put("pendingSaves", inflight)
+                    put("error", "")
+                }.toString()
+                synchronized(task.lock) { task.completedEmitted = true }
+                mainHandler.post { callback.onCaptureComplete(quickJson) }
+            }
+            saveHandler?.post {
+                try {
+                    saveRawDng(task, chars, img, result, makePreview = makeThumb)
+                } finally {
+                    pendingSaves.decrementAndGet()
+                }
+            }
+        } else {
+            restartPreviewAfterCapture()
+            saveHandler?.post { saveRawDng(task, chars, img, result, makePreview = true) }
+        }
     }
 
     private fun accumulateVirtualSubFrame(task: CaptureTask, image: Image, result: TotalCaptureResult) {
@@ -1453,11 +1534,18 @@ class AstroCamera2Engine(
             for (b in 0..255) { lAcc += lBins[b]; if (lAcc <= loT) loBin = b; if (lAcc <= hiT) hiBin = b }
             val loV = (loBin / 255f) * 65535f; val hiV = max(loV + 120f, (hiBin / 255f) * 65535f)
             val inv = 1f / (hiV - loV)
+            // Neutral gray-world auto-WB strictly for preview thumbnail (fixes HP3 GRBG neon-green cast!)
+            var rs = 0.0; var gs = 0.0; var bs = 0.0; var wc = 0
+            for (k in prevR.indices step 2) {
+                if (prevG[k] > 100f && prevG[k] < 62000f) { rs += prevR[k]; gs += prevG[k]; bs += prevB[k]; wc++ }
+            }
+            val wbR = if (wc > 20 && rs > 1.0) (gs / rs).toFloat().coerceIn(0.65f, 2.35f) else 1f
+            val wbB = if (wc > 20 && bs > 1.0) (gs / bs).toFloat().coerceIn(0.65f, 2.35f) else 1f
             val pxArr = IntArray(tw * th)
             for (k in pxArr.indices) {
-                val rn = ((prevR[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
+                val rn = (((prevR[k] * wbR) - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
                 val gn = ((prevG[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
-                val bn = ((prevB[k] - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
+                val bn = (((prevB[k] * wbB) - loV) * inv).coerceIn(0f, 1f).pow(0.45f)
                 pxArr[k] = Color.rgb((rn * 255f).toInt(), (gn * 255f).toInt(), (bn * 255f).toInt())
             }
             val rawBmp = Bitmap.createBitmap(pxArr, tw, th, Bitmap.Config.ARGB_8888)
@@ -1599,11 +1687,23 @@ class AstroCamera2Engine(
             val hiVal = max(loVal + 20f, (hiBin / 255f) * wl)
             val invSpan = 1f / (hiVal - loVal)
 
+            // Neutral gray-world WB strictly for the stretched preview bitmap (fixes Samsung HP3 GRBG neon-green preview;
+            // saved DNG raw sensor pixels remain 100% untouched linear Bayer data!)
+            var sumR = 0.0; var sumG = 0.0; var sumB = 0.0; var wCount = 0
+            for (i in 0 until nPix step 2) {
+                val gv = gArr[i]
+                if (gv > 1f && gv < wl * 0.92f) {
+                    sumR += rArr[i]; sumG += gv; sumB += bArr[i]; wCount++
+                }
+            }
+            val wbR = if (wCount > 30 && sumR > 1.0) (sumG / sumR).toFloat().coerceIn(0.65f, 2.40f) else 1f
+            val wbB = if (wCount > 30 && sumB > 1.0) (sumG / sumB).toFloat().coerceIn(0.65f, 2.40f) else 1f
+
             val pixels = IntArray(nPix)
             for (i in 0 until nPix) {
-                val rn = ((rArr[i] - loVal) * invSpan).coerceIn(0f, 1f).pow(0.45f)
+                val rn = (((rArr[i] * wbR) - loVal) * invSpan).coerceIn(0f, 1f).pow(0.45f)
                 val gn = ((gArr[i] - loVal) * invSpan).coerceIn(0f, 1f).pow(0.45f)
-                val bn = ((bArr[i] - loVal) * invSpan).coerceIn(0f, 1f).pow(0.45f)
+                val bn = (((bArr[i] * wbB) - loVal) * invSpan).coerceIn(0f, 1f).pow(0.45f)
                 pixels[i] = Color.rgb((rn * 255f).toInt(), (gn * 255f).toInt(), (bn * 255f).toInt())
             }
             val rawBmp = Bitmap.createBitmap(pixels, tw, th, Bitmap.Config.ARGB_8888)
@@ -1617,7 +1717,13 @@ class AstroCamera2Engine(
         }
     }
 
-    private fun saveRawDng(task: CaptureTask, chars: CameraCharacteristics, image: Image, result: TotalCaptureResult) {
+    private fun saveRawDng(
+        task: CaptureTask,
+        chars: CameraCharacteristics,
+        image: Image,
+        result: TotalCaptureResult,
+        makePreview: Boolean = true
+    ) {
         var stretchedBmp: Bitmap? = null
         var thumbBmp: Bitmap? = null
         try {
@@ -1627,20 +1733,27 @@ class AstroCamera2Engine(
             val actualFocus = (result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f).toDouble()
             val loc = locationProvider()
             val stats = computeRawStats(image)
-            stretchedBmp = renderRawPreviewBitmap(image, 320)
-            val realPreviewUrl = stretchedBmp?.let { makeCompactPreviewDataUrl(it, 360) } ?: task.fallbackPreviewUrl
-            thumbBmp = stretchedBmp?.let { bmp ->
-                val maxD = 256f
-                val sc = min(1f, maxD / max(bmp.width, bmp.height))
-                Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * sc).roundToInt()), max(1, (bmp.height * sc).roundToInt()), true)
+            val realPreviewUrl = if (makePreview) {
+                stretchedBmp = renderRawPreviewBitmap(image, 320)
+                thumbBmp = stretchedBmp?.let { bmp ->
+                    val maxD = 256f
+                    val sc = min(1f, maxD / max(bmp.width, bmp.height))
+                    Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * sc).roundToInt()), max(1, (bmp.height * sc).roundToInt()), true)
+                }
+                stretchedBmp?.let { makeCompactPreviewDataUrl(it, 360) } ?: task.fallbackPreviewUrl
+            } else {
+                task.fallbackPreviewUrl
             }
 
+            // ALWAYS stamp the HONEST achieved exposure time into the saved DNG filename (fixes Redmi 4.0s vs 0.90s bug!)
+            val honestExpStr = String.format(Locale.US, if (actualExpSec < 1.0) "%.2f" else "%.1f", actualExpSec)
+            val honestFilename = task.filename.replace(Regex("_[0-9]+\\.[0-9]+s_"), "_${honestExpStr}s_")
             val statsDesc = if (stats != null) "|rawMed=${stats.medianVal}|clip=${"%.2f".format(stats.clipPct)}%" else ""
-            val desc = "RasedProV7|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
+            val desc = "RasedProV12|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
 
             val saved = AstroStorageHelper.saveStreamToMediaStore(
                 context = context,
-                filename = task.filename,
+                filename = honestFilename,
                 mimeType = "image/x-adobe-dng",
                 subfolder = task.frameType,
                 preferDownloads = false
@@ -1688,7 +1801,7 @@ class AstroCamera2Engine(
             val actualIso = result?.get(CaptureResult.SENSOR_SENSITIVITY) ?: task.clampedIso
             val actualFocus = (result?.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: task.actualFocusDiopter.toFloat()).toDouble()
             val loc = locationProvider()
-            val comment = "RasedProV7|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}"
+            val comment = "RasedProV12|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}"
 
             val outFilename = if (task.isDual) task.secondaryFilename else task.filename
             var realPreviewUrl = task.fallbackPreviewUrl

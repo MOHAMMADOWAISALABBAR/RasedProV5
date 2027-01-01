@@ -9,6 +9,9 @@ import android.media.ToneGenerator
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Environment
+import android.os.PowerManager
+import android.os.StatFs
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -27,6 +30,12 @@ class NativeCamera2Bridge(
     @JavascriptInterface
     fun isNativeApk(): Boolean = true
 
+    private fun isRedmiOrXiaomi(): Boolean {
+        val m = Build.MANUFACTURER.lowercase()
+        val md = Build.MODEL.lowercase()
+        return m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") || md.contains("redmi") || md.contains("2409") || md.contains("2411")
+    }
+
     @JavascriptInterface
     fun getDeviceInfoJson(): String {
         val am = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -35,17 +44,112 @@ class NativeCamera2Bridge(
         return JSONObject().apply {
             put("manufacturer", Build.MANUFACTURER)
             put("model", Build.MODEL)
+            put("isRedmi", isRedmiOrXiaomi())
             put("androidRelease", Build.VERSION.RELEASE)
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "11.0.0")
+            put("appVersion", "12.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
             put("magAccuracy", sensorManager.getMagAccuracy())
             put("magFieldUt", sensorManager.getMagFieldUt())
+            put("magExpectedUt", sensorManager.getExpectedFieldUt())
+            put("magInterference", sensorManager.isMagneticInterference())
+            put("gyroAvailable", sensorManager.isGyroAvailable())
+            put("compassMode", sensorManager.getCompassMode())
         }.toString()
+    }
+
+    @JavascriptInterface
+    fun getStorageInfoJson(): String {
+        return try {
+            @Suppress("DEPRECATION")
+            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+            val target = if (dir.exists()) dir else activity.filesDir
+            val sf = StatFs(target.absolutePath)
+            val availBytes = sf.availableBytes
+            val totalBytes = sf.totalBytes
+            val availGb = availBytes / (1024.0 * 1024.0 * 1024.0)
+            val totalGb = totalBytes / (1024.0 * 1024.0 * 1024.0)
+            val estDngMb = if (isRedmiOrXiaomi()) 24.1 else 16.0
+            val estFrames = ((availBytes / (1024.0 * 1024.0)) / estDngMb).toInt().coerceAtLeast(0)
+            JSONObject().apply {
+                put("availGb", "%.2f".format(availGb).toDouble())
+                put("totalGb", "%.1f".format(totalGb).toDouble())
+                put("estDngMb", estDngMb)
+                put("estMaxFrames", estFrames)
+            }.toString()
+        } catch (_: Throwable) {
+            JSONObject().apply {
+                put("availGb", -1.0)
+                put("totalGb", -1.0)
+                put("estDngMb", 24.0)
+                put("estMaxFrames", 0)
+            }.toString()
+        }
+    }
+
+    @JavascriptInterface
+    fun getThermalInfoJson(): String {
+        return try {
+            val batIntent = activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val tempC = (batIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10.0
+            val statusCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val pm = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+                pm.currentThermalStatus
+            } else 0
+            val label = when (statusCode) {
+                0 -> "بارد/طبيعي"
+                1 -> "دافئ خفيف"
+                2 -> "متوسط"
+                3 -> "مرتفع ⚠"
+                4, 5, 6 -> "حرج! أوقف التصوير"
+                else -> "طبيعي"
+            }
+            JSONObject().apply {
+                put("tempC", tempC)
+                put("statusCode", statusCode)
+                put("statusLabel", label)
+            }.toString()
+        } catch (_: Throwable) {
+            JSONObject().apply {
+                put("tempC", 0.0)
+                put("statusCode", 0)
+                put("statusLabel", "غير متوفر")
+            }.toString()
+        }
+    }
+
+    @JavascriptInterface
+    fun setTurboSequenceMode(enabled: Boolean) {
+        cameraEngine.setTurboSequenceMode(enabled)
+    }
+
+    @JavascriptInterface
+    fun setCompassMode(mode: String) {
+        sensorManager.setCompassMode(mode)
+    }
+
+    @JavascriptInterface
+    fun calibrateCompassToAzimuth(targetAzDeg: Double): Double {
+        return sensorManager.calibrateToAzimuth(targetAzDeg)
+    }
+
+    @JavascriptInterface
+    fun resetCompassGyroOffset() {
+        sensorManager.resetGyroOffset()
+    }
+
+    @JavascriptInterface
+    fun setOledBlackoutDim(enabled: Boolean) {
+        activity.runOnUiThread { activity.setOledBlackoutDim(enabled) }
+    }
+
+    @JavascriptInterface
+    fun openBatteryOptimizationSettings() {
+        activity.runOnUiThread { activity.openBatteryOptimizationSettings() }
     }
 
     @JavascriptInterface
