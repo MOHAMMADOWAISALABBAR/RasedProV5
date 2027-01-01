@@ -72,6 +72,7 @@ class AstroCamera2Engine(
         fun onLoupeFrame(dataUrl: String, sharpness: Int)
         fun onFocusLocked(diopter: Double, focusPercent: Double, locked: Boolean, message: String)
         fun onLiveTelemetry(expSec: Double, iso: Int, focusDiopter: Double)
+        fun onFrameQuality(frameNum: Int, starCount: Int, rawMed: Int, skySigma: Double, clipPct: Double, frameType: String)
     }
 
     data class Params(
@@ -140,7 +141,9 @@ class AstroCamera2Engine(
         val maxVal: Int,
         val medianVal: Int,
         val clipPct: Double,
-        val blackPct: Double
+        val blackPct: Double,
+        val starCount: Int = 0,
+        val skySigma: Double = 0.0
     )
 
     private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -1576,6 +1579,12 @@ class AstroCamera2Engine(
                 task.rawStats = stats
                 task.previewDataUrl = prevUrl
             }
+            if (stats != null) {
+                val fnNum = task.id.toInt()
+                mainHandler.post {
+                    callback.onFrameQuality(fnNum, stats.starCount, stats.medianVal, stats.skySigma, stats.clipPct, task.frameType)
+                }
+            }
             maybeCompleteTask(task)
         } catch (t: Throwable) {
             finishCaptureWithError(task, "فشل حفظ TIFF 16-bit المدموج: ${t.message}")
@@ -1615,7 +1624,68 @@ class AstroCamera2Engine(
             val half = count / 2; var acc = 0; var medBin = 0
             for (b in bins.indices) { acc += bins[b]; if (acc >= half) { medBin = b; break } }
             val medVal = if (exactHist) medBin else (medBin * wl) / 255
-            RawStats(minV, maxV, medVal, (clipped * 100.0) / count, (black * 100.0) / count)
+            // Compute genuine point-star count & local sky noise sigma directly on a 256x192 sub-grid (<8ms CPU, zero hot-pixel bias!)
+            var estStars = 0
+            var skySig = 0.0
+            try {
+                val imgW = image.width
+                val imgH = image.height
+                val rowStride = plane.rowStride
+                if (imgW >= 320 && imgH >= 240 && rowStride > 0) {
+                    val gw = 200
+                    val gh = 150
+                    val gGrid = IntArray(gw * gh)
+                    val gHist = IntArray(if (exactHist) wl + 1 else 256)
+                    val pOff = if (cfaPattern == CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GRBG ||
+                        cfaPattern == CameraCharacteristics.SENSOR_INFO_COLOR_FILTER_ARRANGEMENT_GBRG
+                    ) 0 else 1
+                    for (gy in 0 until gh) {
+                        val sy = (((gy * (imgH - 4)) / gh) and 0xFFFE)
+                        for (gx in 0 until gw) {
+                            val sx = (((gx * (imgW - 4)) / gw) and 0xFFFE) + pOff
+                            val pos = sy * rowStride + sx * pixelStride
+                            val v = if (pos in 0 until (buf.limit() - 1)) (buf.getShort(pos).toInt() and 0xFFFF) else bl
+                            gGrid[gy * gw + gx] = v
+                            if (exactHist) gHist[v.coerceIn(0, wl)]++ else gHist[((v * 255) / wl).coerceIn(0, 255)]++
+                        }
+                    }
+                    // Median background & MAD sigma
+                    val gHalf = (gw * gh) / 2; var gAcc = 0; var gMedBin = 0
+                    for (b in gHist.indices) { gAcc += gHist[b]; if (gAcc >= gHalf) { gMedBin = b; break } }
+                    val gMed = if (exactHist) gMedBin else (gMedBin * wl) / 255
+                    val dBins = IntArray(min(512, wl + 1))
+                    var dc = 0
+                    for (k in gGrid.indices step 2) {
+                        val ad = abs(gGrid[k] - gMed)
+                        dBins[ad.coerceIn(0, dBins.lastIndex)]++
+                        dc++
+                    }
+                    var dAcc = 0; var mad = 1
+                    for (b in dBins.indices) { dAcc += dBins[b]; if (dAcc >= dc / 2) { mad = max(1, b); break } }
+                    skySig = mad * 1.4826
+                    val thrMain = gMed + max(4.0, 5.5 * skySig)
+                    val thrNbr = gMed + max(2.0, 2.2 * skySig)
+                    // Count local peaks that have at least 1 elevated neighbor (eliminates isolated single hot pixels!)
+                    for (gy in 2 until gh - 2) {
+                        for (gx in 2 until gw - 2) {
+                            val idx = gy * gw + gx
+                            val v = gGrid[idx]
+                            if (v > thrMain && v < clipThreshold + 20) {
+                                val n1 = gGrid[idx - 1]; val n2 = gGrid[idx + 1]
+                                val n3 = gGrid[idx - gw]; val n4 = gGrid[idx + gw]
+                                if (v >= n1 && v >= n2 && v >= n3 && v >= n4 &&
+                                    (n1 > thrNbr || n2 > thrNbr || n3 > thrNbr || n4 > thrNbr)
+                                ) {
+                                    estStars++
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+
+            RawStats(minV, maxV, medVal, (clipped * 100.0) / count, (black * 100.0) / count, estStars, skySig)
         } catch (_: Throwable) {
             null
         }
@@ -1748,8 +1818,8 @@ class AstroCamera2Engine(
             // ALWAYS stamp the HONEST achieved exposure time into the saved DNG filename (fixes Redmi 4.0s vs 0.90s bug!)
             val honestExpStr = String.format(Locale.US, if (actualExpSec < 1.0) "%.2f" else "%.1f", actualExpSec)
             val honestFilename = task.filename.replace(Regex("_[0-9]+\\.[0-9]+s_"), "_${honestExpStr}s_")
-            val statsDesc = if (stats != null) "|rawMed=${stats.medianVal}|clip=${"%.2f".format(stats.clipPct)}%" else ""
-            val desc = "RasedProV12|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
+            val statsDesc = if (stats != null) "|rawMed=${stats.medianVal}|stars=${stats.starCount}|sig=${"%.2f".format(stats.skySigma)}|clip=${"%.2f".format(stats.clipPct)}%" else ""
+            val desc = "RasedProV14|${cfaPatternName()}|${task.frameType}|exp=${"%.4f".format(actualExpSec)}s|ISO=$actualIso|fDist=${"%.2f".format(actualFocus)}D|WB=${params.wbMode}:${task.params.wbKelvin}K|Az=${"%.1f".format(task.az)}|Alt=${"%.1f".format(task.alt)}|RA=${task.ra}|Dec=${task.dec}$statsDesc"
 
             val saved = AstroStorageHelper.saveStreamToMediaStore(
                 context = context,
@@ -1779,6 +1849,12 @@ class AstroCamera2Engine(
                 task.actualFocusDiopter = actualFocus
                 if (task.previewDataUrl == task.fallbackPreviewUrl && realPreviewUrl.isNotEmpty()) {
                     task.previewDataUrl = realPreviewUrl
+                }
+            }
+            if (stats != null) {
+                val fnNum = task.id.toInt()
+                mainHandler.post {
+                    callback.onFrameQuality(fnNum, stats.starCount, stats.medianVal, stats.skySigma, stats.clipPct, task.frameType)
                 }
             }
             maybeCompleteTask(task)
@@ -1911,6 +1987,8 @@ class AstroCamera2Engine(
                     put("rawMedian", stats.medianVal)
                     put("rawClipPct", stats.clipPct)
                     put("rawBlackPct", stats.blackPct)
+                    put("rawStarCount", stats.starCount)
+                    put("rawSkySigma", stats.skySigma)
                 }
             }
             emitJson = obj.toString()

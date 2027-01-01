@@ -249,6 +249,10 @@ class MainActivity : AppCompatActivity() {
                 override fun onLiveTelemetry(expSec: Double, iso: Int, focusDiopter: Double) {
                     evalJs("window.onNativeLiveTelemetry && window.onNativeLiveTelemetry($expSec,$iso,$focusDiopter);")
                 }
+
+                override fun onFrameQuality(frameNum: Int, starCount: Int, rawMed: Int, skySigma: Double, clipPct: Double, frameType: String) {
+                    evalJs("window.onNativeFrameQuality && window.onNativeFrameQuality($frameNum,$starCount,$rawMed,$skySigma,$clipPct,${JSONObject.quote(frameType)});")
+                }
             }
         )
 
