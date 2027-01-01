@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>راصد برو V12 — Redmi Note 14 Pro Edition</title>
+<title>راصد برو V13 — Redmi 14 Pro Ultimate</title>
 <style>
 :root{
   --bg:#060913;--bg2:#0d1324;--bg3:#141d36;--card:#10182e;--border:#233154;
@@ -262,6 +262,40 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 .note.qibla{border-right-color:var(--qibla);color:#6ee7b7;}
 .progress-bar{height:8px;background:var(--bg);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin:6px 0;}
 .progress-fill{height:100%;width:0%;background:var(--accent);transition:0.2s;}
+
+/* === V13: ANTI-ACCIDENTAL-TAP SHIELD & UNDO BAR === */
+input[type="range"]{touch-action:pan-y;}
+#skyCanvas{touch-action:none;}
+.ui-lock-banner{
+  display:none;position:fixed;inset:0;z-index:880;background:rgba(2,4,10,0.22);
+  border:2px solid rgba(239,68,68,0.65);pointer-events:all;
+  align-items:flex-end;justify-content:center;padding:18px 16px 76px;
+}
+.ui-lock-banner.show{display:flex;}
+.ui-lock-card{
+  width:100%;max-width:420px;background:rgba(10,14,26,0.94);border:1px solid rgba(239,68,68,0.6);
+  border-radius:14px;padding:12px 14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,0.65);
+}
+.unlock-track{
+  position:relative;height:44px;border-radius:99px;background:#111827;border:1px solid #374151;
+  margin-top:8px;overflow:hidden;touch-action:none;user-select:none;
+}
+.unlock-fill{position:absolute;top:0;bottom:0;right:0;width:0%;background:linear-gradient(90deg,#10b981,#0ea5e9);opacity:0.45;}
+.unlock-label{position:relative;z-index:2;line-height:44px;font-size:12.5px;font-weight:700;color:#e5e7eb;pointer-events:none;}
+.unlock-slider{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:3;margin:0;
+}
+.undo-bar{
+  display:none;position:fixed;bottom:68px;left:12px;right:12px;z-index:870;
+  background:#111c33;border:1px solid var(--accent);border-radius:10px;padding:8px 12px;
+  align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#e2e8f0;
+  box-shadow:0 6px 20px rgba(0,0,0,0.55);
+}
+.undo-bar.show{display:flex;}
+.target-chip{
+  display:flex;justify-content:space-between;align-items:center;padding:6px 8px;
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:5px;font-size:11.5px;
+}
 </style>
 </head>
 <body>
@@ -269,11 +303,12 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
 <header class="app-header" id="appHeader">
   <div class="brand">
     <span>🌌 راصد برو</span>
-    <span class="badge" id="appModeBadge">V12 • Redmi 14 Pro</span>
+    <span class="badge" id="appModeBadge">V13 • Redmi 14 Pro</span>
   </div>
   <div class="header-actions">
-    <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓 العتاد</button>
-    <button class="icon-btn" id="btnRedMode" title="الوضع الليلي الأحمر">🔴 ليلي</button>
+    <button class="icon-btn" id="btnUiLock" title="قفل الشاشة لمنع اللمس بالخطأ">🔒 قفل</button>
+    <button class="icon-btn" id="btnPermModal" title="الأذونات والتشخيص">🔓</button>
+    <button class="icon-btn" id="btnRedMode" title="الوضع الليلي الأحمر">🔴</button>
     <button class="icon-btn" id="btnBlackout" title="تعتيم الشاشة">🌙</button>
   </div>
 </header>
@@ -562,6 +597,12 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <span>📸 التصوير المتتابع الفردي (بدون تكديس أو تصفية)</span>
           <span class="badge" id="seqStatusBadge">جاهز</span>
         </div>
+        <div class="grid-4" style="margin-bottom:8px;gap:5px;">
+          <button type="button" class="btn btn-sm btn-primary" id="btnCalLight">🌌 LIGHT<br><small>300</small></button>
+          <button type="button" class="btn btn-sm" id="btnCalDark">🌑 DARK<br><small>25</small></button>
+          <button type="button" class="btn btn-sm" id="btnCalBias">⚡ BIAS<br><small>20</small></button>
+          <button type="button" class="btn btn-sm" id="btnCalFlat">⬜ FLAT<br><small>20</small></button>
+        </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <div>
             <label style="font-size:11px;color:var(--muted);">نوع الإطار (لبرنامج التكديس):</label>
@@ -640,6 +681,7 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
         </div>
         <div class="row" style="margin-bottom:8px;font-size:11.5px;gap:10px;flex-wrap:wrap;">
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkTurboSeq" checked> ⚡ توربو DNG (أسرع 2×!)</label>
+          <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkAutoLockSeq" checked> 🔒 قفل تلقائي أثناء التصوير</label>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkAutoSave" checked> حفظ تلقائي</label>
           <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="chkRetakeShaken" checked> إعادة عند الاهتزاز</label>
           <button type="button" class="btn btn-sm" id="btnHyperOsBattery" style="padding:3px 7px;font-size:10.5px;">🔋 منع إغلاق HyperOS</button>
@@ -682,10 +724,17 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <button class="btn btn-sm" id="btnSkyFov">⬜ إطار العدسة</button>
           <button class="btn btn-sm" id="btnSkyGrid">⊕ شبكة</button>
         </div>
-        <div class="grid-2" style="margin-top:6px;">
+        <div class="grid-3" style="margin-top:6px;">
           <button class="btn btn-sm" id="btnInvertPitch">↕️ عكس الميل</button>
-          <button class="btn btn-sm" id="btnSkyDso">🟣 عرض السدم والكواكب</button>
+          <button class="btn btn-sm" id="btnSkyDso">🟣 السدم والكواكب</button>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-sm" id="btnSkyZoomOut" style="flex:1;">−</button>
+            <button class="btn btn-sm" id="btnSkyZoomIn" style="flex:1;">+</button>
+          </div>
         </div>
+        <button class="btn btn-qibla btn-full" id="btnSkyLockGyroTarget" style="margin-top:6px;font-size:12px;">
+          🎯 قفل الجيروسكوب على الهدف المختار (يحل انحراف بوصلة Redmi نهائياً!)
+        </button>
         <div style="font-size:11px;color:var(--muted);margin-top:5px;text-align:center;font-variant-numeric:tabular-nums;" id="sensorDebugLbl">
           الحساسات: جاري التهيئة...
         </div>
@@ -745,6 +794,14 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
           <div class="stat"><div class="stat-label">المطلع المستقيم (RA)</div><div class="stat-num" id="skyRaVal">--</div></div>
           <div class="stat"><div class="stat-label">الميل الاستوائي (Dec)</div><div class="stat-num" id="skyDecVal">--</div></div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>✨ أفضل الأهداف الظاهرة فوقك الآن (&gt;20°)</span>
+          <button class="btn btn-sm" id="btnRefreshTonight">🔄 تحديث</button>
+        </div>
+        <div id="tonightTargetsList" style="font-size:11.5px;color:var(--muted);">اضغط تحديث لعرض ترتيب الأجرام الأعلى في السماء الآن.</div>
       </div>
     </div>
   </section>
@@ -1008,9 +1065,10 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
             </tbody>
           </table>
         </div>
-        <div class="grid-2" style="margin-top:8px;">
-          <button class="btn btn-primary" id="btnExportCsv">⬇️ تصدير التقرير CSV</button>
-          <button class="btn" id="btnExportJson">⬇️ تصدير البيانات JSON</button>
+        <div class="grid-3" style="margin-top:8px;">
+          <button class="btn btn-primary" id="btnExportCsv">⬇️ CSV</button>
+          <button class="btn" id="btnExportJson">⬇️ JSON</button>
+          <button class="btn btn-ok" id="btnCopySummary">📋 نسخ الملخص</button>
         </div>
       </div>
     </div>
@@ -1026,6 +1084,23 @@ th{background:var(--bg3);position:sticky;top:0;color:var(--accent);}
   <button class="nav-btn" data-tab="compass"><span class="nav-icon">🕋</span><span>القبلة</span></button>
   <button class="nav-btn" data-tab="monitor"><span class="nav-icon">📈</span><span>المراقب</span></button>
 </nav>
+
+<div class="ui-lock-banner" id="uiLockOverlay">
+  <div class="ui-lock-card">
+    <div style="font-size:14px;font-weight:800;color:#fca5a5;">🔒 الشاشة مقفلة ضد اللمس بالخطأ</div>
+    <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;" id="uiLockStatusText">كل الأزرار والمزاليج محمية — العرض المباشر والتصوير يعملان بأمان.</div>
+    <div class="unlock-track" id="unlockTrack">
+      <div class="unlock-fill" id="unlockFill"></div>
+      <div class="unlock-label" id="unlockLabel">اسحب الشريط بالكامل لفتح القفل 🔓</div>
+      <input type="range" class="unlock-slider" id="rngUnlock" min="0" max="100" value="0">
+    </div>
+  </div>
+</div>
+
+<div class="undo-bar" id="undoBar">
+  <span id="undoText">تم تعديل الإعداد</span>
+  <button type="button" class="btn btn-sm btn-primary" id="btnUndoAction">↩ تراجع</button>
+</div>
 
 <!-- Permissions & Hardware Diagnostics Modal -->
 <div class="modal" id="permModal">
@@ -1512,11 +1587,19 @@ const STARS = [
 ];
 
 const CONST_LINES = [
-  [7,18],[18,21],[21,20],[20,19],[19,22],[22,5],[5,21],[7,19],
+  // Orion hourglass (FIXED: index 17 is Bellatrix, NOT 18 Elnath!)
+  [7,17],[17,21],[21,20],[20,19],[19,22],[22,5],[5,21],[7,19],
   [24,26],[26,27],[27,28],[28,23],[23,29],[29,25],[28,24],
   [35,34],[34,36],[36,37],[37,38],
   [14,41],[41,43],[42,41],
   [33,10],[10,32],[32,31]
+];
+const CONST_LABELS = [
+  ['الجبار Orion', 5.58, 1.5],
+  ['الدب الأكبر', 12.1, 56.5],
+  ['ذات الكرسي', 0.95, 60.5],
+  ['الدجاجة', 20.4, 41.0],
+  ['العقرب', 16.6, -29.0]
 ];
 
 const DSOS = {
@@ -2255,6 +2338,7 @@ function startSequence(){
       }
     }catch(e){}
   }
+  if(state.seqRunning && $('chkAutoLockSeq')?.checked){ setUiLocked(true); }
   if(isNativeApk){ try{ bridge.setKeepScreenOn(true); bridge.setWakeLock(true); }catch(e){} }
 
   let countdown = delaySec;
@@ -2288,7 +2372,9 @@ function startSequence(){
     $('seqMsg').textContent = `✅ تم التقاط ${state.seqDone} / ${state.seqTotal} (${res.filename})`;
     $('blackoutStatus').textContent = `تم التقاط ${state.seqDone} / ${state.seqTotal}`;
     if(state.seqDone >= state.seqTotal){
-      feedback('done', 120);
+      feedback('done', 180);
+      setTimeout(() => feedback('done', 120), 260);
+      setTimeout(() => feedback('done', 220), 540);
       stopSequence(`🎉 اكتملت الجلسة ${state.sessionId} (${state.seqTotal} لقطة جاهزة للتكديس).`);
     } else {
       state.seqTimer = setTimeout(runNextShot, Math.max(150, intervalSec * 1000));
@@ -2475,7 +2561,8 @@ function drawSkyMap(){
   const fX=Math.cos(vAltR)*Math.sin(vAzR), fY=Math.cos(vAltR)*Math.cos(vAzR), fZ=Math.sin(vAltR);
   const rX=Math.cos(vAzR), rY=-Math.sin(vAzR), rZ=0;
   const uX=rY*fZ-rZ*fY, uY=rZ*fX-rX*fZ, uZ=rX*fY-rY*fX;
-  const focal = (w * 0.5) / Math.tan(46 * D2R);
+  const zoomMul = Math.max(0.7, Math.min(2.8, state.skyZoom || 1.0));
+  const focal = ((w * 0.5) / Math.tan(46 * D2R)) * zoomMul;
 
   const project = (az, alt) => {
     const azR=az*D2R, altR=alt*D2R, ca=Math.cos(altR);
@@ -2484,8 +2571,8 @@ function drawSkyMap(){
     const xCam = vx*rX + vy*rY + vz*rZ, yCam = vx*uX + vy*uY + vz*uZ;
     const denom = 0.5 + 0.5*zCam;
     const x = w*0.5 + (xCam/denom)*focal*0.55, y = h*0.5 - (yCam/denom)*focal*0.55;
-    if(x<-100||x>w+100||y<-100||y>h+100) return null;
-    return { x, y };
+    if(x<-140||x>w+140||y<-140||y>h+140) return null;
+    return { x, y, vx, vy, vz, xCam, yCam, zCam };
   };
 
   // Optional Alt/Az grid
@@ -2533,7 +2620,14 @@ function drawSkyMap(){
   // Stars & Constellations
   const starPts = STARS.map(s => { const hz = raDecToAltAz(s[1]*15, s[2], state.lat, lst); return { s, p: project(hz.az, hz.alt) }; });
   ctx.strokeStyle='rgba(99,145,235,0.34)'; ctx.lineWidth=1.0;
-  CONST_LINES.forEach(([i,j])=>{ const a=starPts[i], b=starPts[j]; if(a&&b&&a.p&&b.p&&Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y)<220){ ctx.beginPath(); ctx.moveTo(a.p.x,a.p.y); ctx.lineTo(b.p.x,b.p.y); ctx.stroke(); } });
+  CONST_LINES.forEach(([i,j])=>{ const a=starPts[i], b=starPts[j]; if(a&&b&&a.p&&b.p&&Math.hypot(a.p.x-b.p.x,a.p.y-b.p.y)<300){ ctx.beginPath(); ctx.moveTo(a.p.x,a.p.y); ctx.lineTo(b.p.x,b.p.y); ctx.stroke(); } });
+  // Arabic + English constellation labels
+  ctx.save(); ctx.font='bold 10.5px system-ui'; ctx.textAlign='center'; ctx.fillStyle='rgba(125,211,252,0.52)';
+  CONST_LABELS.forEach(([lbl, raH, decD])=>{
+    const hz = raDecToAltAz(raH*15, decD, state.lat, lst), p = project(hz.az, hz.alt);
+    if(p && p.x>12 && p.x<w-12 && p.y>14 && p.y<h-14) ctx.fillText(lbl, p.x, p.y);
+  });
+  ctx.restore();
   ctx.font='9.5px system-ui';
   starPts.forEach(({s,p})=>{
     if(!p) return;
@@ -2573,15 +2667,54 @@ function drawSkyMap(){
   const moonP=project(moonHz.az,moonHz.alt);
   if(moonP){ ctx.fillStyle='#e2e8f0'; ctx.beginPath(); ctx.arc(moonP.x,moonP.y,5.5,0,Math.PI*2); ctx.fill(); ctx.fillText(`🌙 القمر (${moon.illum}%)`,moonP.x,moonP.y-10); }
 
-  // True Sensor FOV rectangle
+  // Exact matched stereographic FOV camera rectangle (portrait phone: V-FOV horizontal, H-FOV vertical!)
   if(state.skyFov){
-    const angScale = focal * 0.55;
-    const fw = Math.min(w-12, Math.tan((state.hwFovH*0.5)*D2R) * angScale * 1.15);
-    const fh = Math.min(h-12, Math.tan((state.hwFovV*0.5)*D2R) * angScale * 1.15);
-    ctx.strokeStyle='rgba(251,191,36,0.85)'; ctx.setLineDash([5,4]); ctx.lineWidth=1.4;
-    ctx.strokeRect((w-fw)/2,(h-fh)/2,fw,fh); ctx.setLineDash([]);
-    ctx.fillStyle='rgba(251,191,36,0.92)'; ctx.font='9.5px system-ui';
-    ctx.fillText(`إطار العدسة (${state.hwFovH.toFixed(0)}°×${state.hwFovV.toFixed(0)}°)`, w/2, Math.max(12,(h-fh)/2-5));
+    const hf = (Math.min(state.hwFovH || 58, state.hwFovV || 45) * 0.5) * D2R; // narrower portrait width
+    const vf = (Math.max(state.hwFovH || 58, state.hwFovV || 45) * 0.5) * D2R; // taller portrait height
+    const projCorner = (sx, sy) => {
+      const len = Math.hypot(sx, sy, 1);
+      const xc = sx / len, yc = sy / len, zc = 1 / len;
+      const denom = 0.5 + 0.5 * zc;
+      return { x: w*0.5 + (xc/denom)*focal*0.55, y: h*0.5 - (yc/denom)*focal*0.55 };
+    };
+    const tx = Math.tan(hf), ty = Math.tan(vf);
+    const c1 = projCorner(-tx, -ty), c2 = projCorner(tx, -ty), c3 = projCorner(tx, ty), c4 = projCorner(-tx, ty);
+    ctx.strokeStyle='rgba(251,191,36,0.9)'; ctx.setLineDash([6,4]); ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(c1.x,c1.y); ctx.lineTo(c2.x,c2.y); ctx.lineTo(c3.x,c3.y); ctx.lineTo(c4.x,c4.y); ctx.closePath(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(251,191,36,0.95)'; ctx.font='9.5px system-ui'; ctx.textAlign='center';
+    ctx.fillText(`إطار العدسة العمودي (${Math.min(state.hwFovH,state.hwFovV).toFixed(0)}°×${Math.max(state.hwFovH,state.hwFovV).toFixed(0)}°)`, w/2, Math.max(14, Math.min(c3.y,c4.y)-6));
+  }
+
+  // Pulsing target ring + off-screen directional edge arrow!
+  if(state.lastTargetHz){
+    const tAz = state.lastTargetHz.az, tAlt = state.lastTargetHz.alt;
+    const tAzR=tAz*D2R, tAltR=tAlt*D2R, tca=Math.cos(tAltR);
+    const tvx=tca*Math.sin(tAzR), tvy=tca*Math.cos(tAzR), tvz=Math.sin(tAltR);
+    const tz=tvx*fX+tvy*fY+tvz*fZ, txC=tvx*rX+tvy*rY+tvz*rZ, tyC=tvx*uX+tvy*uY+tvz*uZ;
+    const angDist = Math.acos(Math.max(-1, Math.min(1, tz))) * R2D;
+    const pulse = 1 + 0.16 * Math.sin(Date.now() * 0.008);
+    const tp = tz > 0.08 ? project(tAz, tAlt) : null;
+    if(tp && tp.x > 18 && tp.x < w - 18 && tp.y > 18 && tp.y < h - 18){
+      ctx.strokeStyle = angDist < 4 ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, 13 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = angDist < 4 ? '#6ee7b7' : '#fda4af';
+      ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(`🎯 ${state.lastTargetName || ''} (${angDist.toFixed(0)}°)`, tp.x, Math.max(14, tp.y - 18));
+    } else {
+      // Edge directional arrow pointing straight toward off-screen target!
+      const dirAng = Math.atan2(-tyC, txC);
+      const radEdge = Math.min(w, h) * 0.41;
+      const ax = w * 0.5 + Math.cos(dirAng) * radEdge;
+      const ay = h * 0.5 + Math.sin(dirAng) * radEdge;
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(dirAng);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fda4af'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(`${angDist.toFixed(0)}°`, ax, Math.min(h - 8, Math.max(14, ay - 12)));
+    }
   }
 
   ctx.strokeStyle='rgba(56,189,248,0.75)';
@@ -2605,6 +2738,8 @@ function updateSkyTargetGuidance(viewAz, viewAlt, lst, now, gcHz, sunHz, moonHz,
     const st = STARS[idx]; targetHz = raDecToAltAz(st[1]*15, st[2], state.lat, lst); name = st[0];
   }
   const dAz = norm180(targetHz.az - viewAz), dAlt = targetHz.alt - viewAlt;
+  state.lastTargetHz = targetHz;
+  state.lastTargetName = name;
   const hDir = Math.abs(dAz)<4 ? 'في المركز أفقياً ✅' : (dAz>0 ? `أدر يميناً ${Math.abs(dAz).toFixed(0)}° ➡` : `أدر يساراً ${Math.abs(dAz).toFixed(0)}° ⬅`);
   const vDir = Math.abs(dAlt)<4 ? 'في المركز عمودياً ✅' : (dAlt>0 ? `ارفع ${Math.abs(dAlt).toFixed(0)}° ⬆` : `اخفض ${Math.abs(dAlt).toFixed(0)}° ⬇`);
   $('skyGuideText').innerHTML = `🎯 <b>${name}</b> (سمت ${targetHz.az.toFixed(1)}° • ارتفاع ${targetHz.alt.toFixed(1)}°)${targetHz.alt<0?' ⚠️ تحت الأفق':''}<br>${hDir} &nbsp;|&nbsp; ${vDir}`;
@@ -3118,7 +3253,7 @@ function renderDiagnostics(){
   let dev = null; if(isNativeApk){ try{ dev = JSON.parse(bridge.getDeviceInfoJson()); }catch(e){} }
   const info = state.nativeCamInfo, items = [];
   if(isNativeApk){
-    items.push(['الإصدار والمحرك', 'راصد برو V12 • Redmi 14 Pro Turbo + Gyro + HP3 WB ✓', 'tag-ok']);
+    items.push(['الإصدار والمحرك', 'راصد برو V13 • Redmi 14 Pro + قفل الشاشة + خارطة ذكية ✓', 'tag-ok']);
     items.push(['الجهاز والنظام', dev ? `${dev.manufacturer} ${dev.model} (Android ${dev.androidRelease} / SDK ${dev.sdkInt})` : 'Android', 'tag-ok']);
     items.push(['الذاكرة المتاحة', dev ? `${dev.availRamGb} / ${dev.totalRamGb} GB` : '--', 'tag-ok']);
     items.push(['البطارية والحرارة', state.batteryPct>=0 ? `${state.batteryPct}% • ${state.batteryTempC.toFixed(1)}°C` : '--', state.batteryTempC>=40?'tag-err':'tag-ok']);
@@ -3137,7 +3272,7 @@ function renderDiagnostics(){
     items.push(['مجلد الصور الخام', 'Pictures/RasedProV5/<FrameType>', 'tag-ok']);
     items.push(['مجلد التقارير', 'Downloads/RasedProV5/Logs', 'tag-ok']);
     $('diagAdvice').className = 'note ok';
-    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V12 (إصدار Redmi Note 14 Pro)</b> يعمل بمحرك Camera2 Pro: تتابع توربيني <b>Turbo DNG</b> (حفظ متوازٍ بـ 4 حواجز) + اسم ملف صادق بالزمن الفعلي (0.90s!) + معاينة تلقائية بدون الفلتر الأخضر على <b>GRBG HP3</b> + وضع <b>جيروسكوب فقط</b> لمكافحة تشويش البوصلة + حارس مساحة وحرارة + توافق كامل مع Vivo وSequator.';
+    $('diagAdvice').innerHTML = '✅ تطبيق <b>راصد برو V13 (Ultimate Edition)</b>: تتابع توربيني <b>Turbo DNG</b> + قفل شاشة مضاد للمس بالخطأ مع زر <b>↩ تراجع</b> + بوصلة منفصلة الوضع (<b>FLAT</b> للقبلة / <b>SKY</b> للخارطة بدون انقلاب 180°!) + <b>جيروسكوب فقط</b> + سهم توجيه ومطابقة <b>FOV</b> حقيقية على الخارطة + إصلاح كوكبة الجبار (Bellatrix) + أزرار معايرة سريعة <b>LIGHT/DARK/BIAS/FLAT</b>.';
   } else {
     items.push(['الوضع', 'متصفح ويب (بدون جسر Camera2)', 'tag-warn']);
     $('diagAdvice').className = 'note warn';
@@ -3155,6 +3290,10 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     $('tab-' + state.activeTab).classList.add('active');
     if(state.activeTab === 'monitor') pollBattery();
     if(state.activeTab === 'weather'){ drawCloudRadarMap(); drawCloudForecastChart(); renderObservableTargets(); }
+    if(state.activeTab === 'skymap'){ renderTonightTargets(); }
+    if(isNativeApk && typeof bridge.setOrientationMode === 'function'){
+      try{ bridge.setOrientationMode(state.activeTab === 'compass' ? 'FLAT' : 'SKY'); }catch(e){}
+    }
     syncNativePreviewRect(true);
   });
 });
@@ -3470,10 +3609,157 @@ $('btnSkyDso').addEventListener('click', () => { state.skyDso = !state.skyDso; $
 $('btnInvertPitch').classList.toggle('btn-warn', state.invertPitch);
 $('btnInvertPitch').addEventListener('click', () => { state.invertPitch = !state.invertPitch; localStorage.setItem('astro_inv_pitch', state.invertPitch?'1':'0'); $('btnInvertPitch').classList.toggle('btn-warn', state.invertPitch); });
 
-let dragStart = null;
-$('skyCanvas').addEventListener('pointerdown', e => { state.skyAR=false; $('skyModeBadge').textContent='تصفح يدوي باللمس'; dragStart={x:e.clientX,y:e.clientY,az:state.manualAz,alt:state.manualAlt}; });
-$('skyCanvas').addEventListener('pointermove', e => { if(!dragStart) return; state.manualAz=norm360(dragStart.az-(e.clientX-dragStart.x)*0.25); state.manualAlt=Math.max(-20,Math.min(89,dragStart.alt+(e.clientY-dragStart.y)*0.22)); });
-window.addEventListener('pointerup', () => dragStart = null);
+let dragStart = null, dragMoved = false;
+$('skyCanvas').addEventListener('pointerdown', e => {
+  if(state.uiLocked) return;
+  dragMoved = false;
+  dragStart = { x:e.clientX, y:e.clientY, az: state.skyAR ? getCorrectedHeading() : state.manualAz, alt: state.skyAR ? state.pitch : state.manualAlt };
+});
+$('skyCanvas').addEventListener('pointermove', e => {
+  if(!dragStart || state.uiLocked) return;
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if(!dragMoved && Math.hypot(dx, dy) < 8) return; // Ignore tiny accidental taps so AR stays locked!
+  if(!dragMoved){ dragMoved = true; state.skyAR = false; $('skyModeBadge').textContent = 'تصفح يدوي باللمس'; $('btnSkyManual').classList.add('btn-primary'); $('btnSkyAR').classList.remove('btn-primary'); }
+  const zDiv = Math.max(0.7, state.skyZoom || 1.0);
+  state.manualAz = norm360(dragStart.az - (dx * 0.25) / zDiv);
+  state.manualAlt = Math.max(-20, Math.min(89, dragStart.alt + (dy * 0.22) / zDiv));
+});
+window.addEventListener('pointerup', () => { dragStart = null; dragMoved = false; });
+
+// V13 Sky Map zoom + Gyro target lock + Tonight's Best Targets!
+state.skyZoom = 1.0;
+if($('btnSkyZoomIn')) $('btnSkyZoomIn').addEventListener('click', () => { state.skyZoom = Math.min(2.8, (state.skyZoom||1)*1.25); showToast(`🔎 تكبير الخارطة: ${state.skyZoom.toFixed(1)}×`); });
+if($('btnSkyZoomOut')) $('btnSkyZoomOut').addEventListener('click', () => { state.skyZoom = Math.max(0.7, (state.skyZoom||1)/1.25); showToast(`🔎 تكبير الخارطة: ${state.skyZoom.toFixed(1)}×`); });
+if($('btnSkyLockGyroTarget')) $('btnSkyLockGyroTarget').addEventListener('click', () => {
+  if(!state.lastTargetHz){ showToast('اختر هدفاً أولاً من القائمة.'); return; }
+  if(isNativeApk && typeof bridge.calibrateCompassToAzAlt === 'function'){
+    try{
+      const off = Number(bridge.calibrateCompassToAzAlt(state.lastTargetHz.az, state.lastTargetHz.alt));
+      state.compassMode = 'GYRO'; state.skyAR = true;
+      $('btnCompModeGyro')?.classList.add('active'); $('btnCompModeAuto')?.classList.remove('active');
+      $('btnSkyAR').classList.add('btn-primary'); $('btnSkyManual').classList.remove('btn-primary');
+      $('skyModeBadge').textContent = '🎯 جيرو مقفل على الهدف';
+      showToast(`🎯 تم قفل الجيروسكوب على ${state.lastTargetName}! (إزاحة ${off>=0?'+':''}${off.toFixed(1)}°)`);
+      feedback('done', 60);
+    }catch(e){ showToast('خطأ قفل الجيروسكوب.', true); }
+  } else {
+    state.manualAz = state.lastTargetHz.az; state.manualAlt = state.lastTargetHz.alt;
+    showToast(`تم توجيه الخارطة نحو ${state.lastTargetName}.`);
+  }
+});
+
+function renderTonightTargets(){
+  const box = $('tonightTargetsList'); if(!box) return;
+  const now = new Date(), lst = getLSTDeg(now, state.lon);
+  const cands = Object.entries(DSOS).map(([k, d]) => {
+    const hz = raDecToAltAz(d.ra, d.dec, state.lat, lst);
+    return { key: k, name: d.name, kind: d.kind, mag: d.mag, az: hz.az, alt: hz.alt };
+  });
+  [['JUPITER','المشتري'],['SATURN','زحل'],['MARS','المريخ'],['VENUS','الزهرة']].forEach(([k, nm]) => {
+    const p = getPlanetPos(k, now), hz = raDecToAltAz(p.ra, p.dec, state.lat, lst);
+    cands.push({ key: k, name: `🪐 ${nm}`, kind: 'كوكب', mag: 0, az: hz.az, alt: hz.alt });
+  });
+  const vis = cands.filter(c => c.alt >= 20).sort((a, b) => b.alt - a.alt).slice(0, 8);
+  if(!vis.length){ box.innerHTML = 'لا توجد أجرام شهيرة أعلى من 20° حالياً.'; return; }
+  box.innerHTML = vis.map(c =>
+    `<div class="target-chip"><div><b>${c.name}</b> <span style="color:var(--muted);">(${c.kind} • ${c.alt.toFixed(0)}° ↑ • ${c.az.toFixed(0)}°)</span></div>` +
+    `<button type="button" class="btn btn-sm btn-primary" data-goto="${c.key}" style="padding:3px 8px;font-size:10.5px;">وجّهني</button></div>`
+  ).join('');
+  box.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
+    $('selSkyTarget').value = b.dataset.goto;
+    showToast(`🎯 تم تحديد الهدف: ${b.dataset.goto}`);
+  }));
+}
+if($('btnRefreshTonight')) $('btnRefreshTonight').addEventListener('click', renderTonightTargets);
+
+// V13: Master UI Lock Shield + Slide-to-Unlock + Undo Last Change!
+function setUiLocked(locked){
+  state.uiLocked = !!locked;
+  $('uiLockOverlay').classList.toggle('show', state.uiLocked);
+  $('btnUiLock').textContent = state.uiLocked ? '🔓 مقفل' : '🔒 قفل';
+  $('btnUiLock').classList.toggle('active', state.uiLocked);
+  $('rngUnlock').value = 0; $('unlockFill').style.width = '0%';
+  if($('uiLockStatusText')){
+    $('uiLockStatusText').textContent = state.seqRunning
+      ? `التصوير مستمر (${state.seqDone}/${state.seqTotal}) — كل الأزرار والمزاليج محمية من اللمس بالخطأ.`
+      : 'كل الأزرار والمزاليج محمية — اسحب الشريط لفتح القفل.';
+  }
+}
+$('btnUiLock').addEventListener('click', () => setUiLocked(true));
+$('rngUnlock').addEventListener('input', e => {
+  const v = parseInt(e.target.value) || 0;
+  $('unlockFill').style.width = v + '%';
+  if(v >= 92){ setUiLocked(false); feedback('done', 30); showToast('🔓 تم فتح قفل الشاشة.'); }
+});
+$('rngUnlock').addEventListener('change', e => {
+  if((parseInt(e.target.value)||0) < 92){ e.target.value = 0; $('unlockFill').style.width = '0%'; }
+});
+
+let undoTimer = null, undoRestoreFn = null;
+function pushUndo(label, restoreFn){
+  undoRestoreFn = restoreFn;
+  $('undoText').textContent = label;
+  $('undoBar').classList.add('show');
+  if(undoTimer) clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { $('undoBar').classList.remove('show'); undoRestoreFn = null; }, 5500);
+}
+$('btnUndoAction').addEventListener('click', () => {
+  if(undoRestoreFn){ undoRestoreFn(); undoRestoreFn = null; $('undoBar').classList.remove('show'); showToast('↩ تم التراجع عن آخر تعديل.'); }
+});
+// Attach quick undo snapshot on accidental ISO/Focus/WB/Shutter changes!
+const _snap = () => ({ iso: state.iso, focus: state.focus, wb: state.wb, wbMode: state.wbMode, shIdx: state.shutterIdx, cSh: state.customShutterSec, cLbl: state.customShutterLabel });
+const _restoreSnap = s => {
+  state.iso = s.iso; $('rngIso').value = s.iso;
+  state.focus = s.focus; $('rngFocus').value = s.focus;
+  state.wb = s.wb; $('rngWb').value = s.wb;
+  state.wbMode = s.wbMode; $('selWbMode').value = s.wbMode;
+  state.shutterIdx = s.shIdx; state.customShutterSec = s.cSh; state.customShutterLabel = s.cLbl; $('rngShutter').value = s.shIdx;
+  applyCameraConstraints();
+};
+let _lastSnap = _snap();
+['rngShutter','rngIso','rngFocus','rngWb'].forEach(id => {
+  const el = $(id); if(!el) return;
+  el.addEventListener('pointerdown', () => { _lastSnap = _snap(); });
+  el.addEventListener('change', () => {
+    const old = _lastSnap;
+    const nm = { rngShutter:'الغالق', rngIso:'ISO', rngFocus:'التركيز', rngWb:'توازن البياض' }[id];
+    pushUndo(`تم تغيير ${nm}`, () => _restoreSnap(old));
+  });
+});
+
+// V13: 1-Tap Calibration Preset Buttons!
+if($('btnCalLight')) $('btnCalLight').addEventListener('click', () => {
+  $('selFrameType').value = 'LIGHT'; $('selFormat').value = 'dng'; $('selVirtualBurst').value = '1';
+  $('inpCount').value = 300; $('inpInterval').value = 0; if($('chkTurboSeq')) $('chkTurboSeq').checked = true;
+  state.focus = 100; $('rngFocus').value = 100;
+  if(state.nativeCamInfo?.maxExpSec > 0){ state.customShutterSec = Number(state.nativeCamInfo.maxExpSec); state.customShutterLabel = `MAX ${state.customShutterSec.toFixed(2)}s`; }
+  applyCameraConstraints(); updateSessionEta(); showToast('🌌 جاهز لـ 300 صورة LIGHT (Turbo DNG + ∞)!');
+});
+if($('btnCalDark')) $('btnCalDark').addEventListener('click', () => {
+  $('selFrameType').value = 'DARK'; $('selFormat').value = 'dng'; $('selVirtualBurst').value = '1';
+  $('inpCount').value = 25; $('inpInterval').value = 0; if($('chkTurboSeq')) $('chkTurboSeq').checked = true;
+  if(state.nativeCamInfo?.maxExpSec > 0){ state.customShutterSec = Number(state.nativeCamInfo.maxExpSec); state.customShutterLabel = `MAX ${state.customShutterSec.toFixed(2)}s`; }
+  applyCameraConstraints(); updateSessionEta(); showToast('🌑 غطِّ العدسة تماماً — جاهز لـ 25 صورة DARK بنفس الحرارة!');
+});
+if($('btnCalBias')) $('btnCalBias').addEventListener('click', () => {
+  $('selFrameType').value = 'BIAS'; $('selFormat').value = 'dng'; $('selVirtualBurst').value = '1';
+  $('inpCount').value = 20; $('inpInterval').value = 0;
+  state.customShutterSec = null; state.shutterIdx = 0; $('rngShutter').value = 0;
+  applyCameraConstraints(); updateSessionEta(); showToast('⚡ غطِّ العدسة — جاهز لـ 20 صورة BIAS بأسرع غالق!');
+});
+if($('btnCalFlat')) $('btnCalFlat').addEventListener('click', () => {
+  $('selFrameType').value = 'FLAT'; $('selFormat').value = 'dng'; $('selVirtualBurst').value = '1';
+  $('inpCount').value = 20; $('inpInterval').value = 0;
+  state.customShutterSec = 0.05; state.customShutterLabel = '1/20s';
+  applyCameraConstraints(); updateSessionEta(); showToast('⬜ ضع ورقة بيضاء متجانسة الإضاءة — اضبط الغالق ليصبح الهستوغرام في المنتصف (~40–50%)!');
+});
+
+// V13: Copy session summary button
+if($('btnCopySummary')) $('btnCopySummary').addEventListener('click', async () => {
+  const txt = `راصد برو V13 | جلسة: ${state.sessionId} | الإطارات: ${state.logs.length} | الموقع: ${state.lat.toFixed(3)},${state.lon.toFixed(3)} | الحرارة: ${state.batteryTempC.toFixed(1)}°C | البوصلة: ${state.compassMode||'AUTO'} | ISO ${state.iso}`;
+  try{ await navigator.clipboard.writeText(txt); showToast('📋 تم نسخ ملخص الجلسة!'); }
+  catch(e){ showToast(txt); }
+});
 
 $('selCalRef').addEventListener('change', e => {
   const v = e.target.value; $('manualRefWrap').style.display = v==='MANUAL'?'block':'none';
@@ -3521,7 +3807,7 @@ $('btnExportCsv').addEventListener('click', () => {
 });
 $('btnExportJson').addEventListener('click', () => {
   if(!state.logs.length){ showToast('لا توجد لقطات لتصديرها.', true); return; }
-  saveTextFile(JSON.stringify({ app:'RasedProV12', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, compassMode:state.compassMode||'AUTO', qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
+  saveTextFile(JSON.stringify({ app:'RasedProV13', sessionId:state.sessionId, device:state.nativeCamInfo, weather:state.weather?.current||null, compassOffset:state.compassOffset, compassMode:state.compassMode||'AUTO', qibla:computeQibla(state.lat,state.lon), frames:state.logs }, null, 2), `astro_${state.sessionId}.json`, 'application/json');
 });
 
 /* ==================== INIT ==================== */
@@ -3542,7 +3828,7 @@ $('rngOffset').value = state.compassOffset;
 $('valOffsetSlider').textContent = state.compassOffset.toFixed(1) + '°';
 
 if(!isNativeApk){
-  $('appModeBadge').textContent = 'V12 • وضع المتصفح';
+  $('appModeBadge').textContent = 'V13 • وضع المتصفح';
   $('selFormat').value = 'tiff';
   $('btnStartCam').textContent = '📷 تشغيل الكاميرا (Web)';
 } else {
@@ -3568,6 +3854,9 @@ setInterval(() => {
   if(state.activeTab === 'skymap' || state.activeTab === 'camera') drawSkyMap();
   if(state.activeTab === 'compass') drawCompass();
   if(state.activeTab === 'monitor') drawVibGraph();
+  if(state.uiLocked && $('uiLockStatusText') && state.seqRunning){
+    $('uiLockStatusText').textContent = `التصوير مستمر (${state.seqDone}/${state.seqTotal}) — كل الأزرار محمية من اللمس بالخطأ.`;
+  }
 }, 100);
 
 setInterval(() => {

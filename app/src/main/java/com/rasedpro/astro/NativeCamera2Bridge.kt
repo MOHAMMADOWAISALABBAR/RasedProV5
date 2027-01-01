@@ -49,7 +49,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "12.0.0")
+            put("appVersion", "13.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -133,8 +133,18 @@ class NativeCamera2Bridge(
     }
 
     @JavascriptInterface
+    fun setOrientationMode(mode: String) {
+        sensorManager.setOrientationMode(mode)
+    }
+
+    @JavascriptInterface
     fun calibrateCompassToAzimuth(targetAzDeg: Double): Double {
         return sensorManager.calibrateToAzimuth(targetAzDeg)
+    }
+
+    @JavascriptInterface
+    fun calibrateCompassToAzAlt(targetAzDeg: Double, targetAltDeg: Double): Double {
+        return sensorManager.calibrateToAzAlt(targetAzDeg, targetAltDeg)
     }
 
     @JavascriptInterface

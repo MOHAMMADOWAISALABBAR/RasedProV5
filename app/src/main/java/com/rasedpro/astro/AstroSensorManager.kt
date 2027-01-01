@@ -71,8 +71,18 @@ class AstroSensorManager(
     @Volatile
     private var compassMode: String = "AUTO"
 
+    // Orientation modes: "SKY" (back camera -Z for Sky Map / Camera AR), "FLAT" (phone top +Y for Qibla / Compass!)
+    @Volatile
+    private var orientationMode: String = "SKY"
+
     @Volatile
     private var gyroAzOffsetDeg: Double = 0.0
+
+    @Volatile
+    private var gyroAltOffsetDeg: Double = 0.0
+
+    @Volatile
+    private var lastZenithAzDeg: Double = 0.0
 
     @Volatile
     private var lastRawAzDeg: Double = 0.0
@@ -182,6 +192,14 @@ class AstroSensorManager(
     }
 
     fun getCompassMode(): String = compassMode
+    fun setOrientationMode(mode: String) {
+        val m = if (mode.uppercase() == "FLAT") "FLAT" else "SKY"
+        if (m != orientationMode) {
+            orientationMode = m
+            hasSmooth = false
+        }
+    }
+    fun getOrientationMode(): String = orientationMode
     fun isGyroAvailable(): Boolean = hasGameRotSensor
     fun getExpectedFieldUt(): Double = expectedFieldUt
     fun isMagneticInterference(): Boolean =
@@ -208,7 +226,23 @@ class AstroSensorManager(
 
     fun resetGyroOffset() {
         gyroAzOffsetDeg = 0.0
+        gyroAltOffsetDeg = 0.0
         hasSmooth = false
+    }
+
+    fun calibrateToAzAlt(targetTrueAzDeg: Double, targetAltDeg: Double?): Double {
+        if (hasGameRotSensor && compassMode != "FUSION") {
+            compassMode = "GYRO"
+        }
+        val useMat = if (compassMode == "GYRO" && hasGameRot) gameRotMatrix else if (hasFullRot) rotMatrix else gameRotMatrix
+        val base = extractAzAltRoll(useMat, applyDeclination = (compassMode != "GYRO"))
+        val offset = norm180(targetTrueAzDeg - base.first)
+        gyroAzOffsetDeg = offset
+        if (targetAltDeg != null && orientationMode == "SKY") {
+            gyroAltOffsetDeg = (targetAltDeg - base.second).coerceIn(-25.0, 25.0)
+        }
+        hasSmooth = false
+        return offset
     }
 
     fun setManualLocation(lat: Double, lon: Double, altMeters: Double = refAlt) {
@@ -372,11 +406,34 @@ class AstroSensorManager(
         val topY = matrix[4].toDouble()
 
         val altDeg = Math.toDegrees(asin(camZ.coerceIn(-1.0, 1.0)))
-        val camHoriz = hypot(camX, camY)
-        val rawAzMag = when {
-            camHoriz > 0.25 -> Math.toDegrees(atan2(camX, camY))
-            camZ < 0.0 -> Math.toDegrees(atan2(topX, topY))
-            else -> Math.toDegrees(atan2(-topX, -topY))
+        val rawAzMag: Double
+        if (orientationMode == "FLAT") {
+            // Flat Qibla / Compass mode: ALWAYS track phone TOP edge (+Y) projected on ground -> ZERO 180° flip when tilting!
+            val topHoriz = hypot(topX, topY)
+            rawAzMag = if (topHoriz > 0.15) Math.toDegrees(atan2(topX, topY)) else lastZenithAzDeg
+        } else {
+            // Upright SKY mode: back camera (-Z) with smooth zenith transition (avoids M31/M45 high-elevation 180° spin!)
+            val camHoriz = hypot(camX, camY)
+            rawAzMag = when {
+                camHoriz > 0.30 -> {
+                    val a = Math.toDegrees(atan2(camX, camY))
+                    lastZenithAzDeg = a
+                    a
+                }
+                camHoriz > 0.14 -> {
+                    // Smooth vector blend with top edge projected into world XY near zenith
+                    val w = ((camHoriz - 0.14) / 0.16).coerceIn(0.0, 1.0)
+                    val sgn = if (camZ >= 0.0) -1.0 else 1.0
+                    val bx = w * camX + (1.0 - w) * (sgn * topX)
+                    val by = w * camY + (1.0 - w) * (sgn * topY)
+                    if (hypot(bx, by) > 0.08) {
+                        val a = Math.toDegrees(atan2(bx, by))
+                        lastZenithAzDeg = a
+                        a
+                    } else lastZenithAzDeg
+                }
+                else -> lastZenithAzDeg
+            }
         }
         val az = norm360(if (applyDeclination) rawAzMag + declinationDeg else rawAzMag)
         val rightZ = matrix[6].toDouble().coerceIn(-1.0, 1.0)
@@ -395,6 +452,7 @@ class AstroSensorManager(
         lastRawRollDeg = rollDeg
 
         val outAzRaw = if (compassMode == "GYRO") norm360(rawAz + gyroAzOffsetDeg) else rawAz
+        val outAltRaw = if (compassMode == "GYRO" && orientationMode == "SKY") (altDeg + gyroAltOffsetDeg).coerceIn(-90.0, 90.0) else altDeg
 
         val azRad = Math.toRadians(outAzRaw)
         val s = sin(azRad)
@@ -402,14 +460,14 @@ class AstroSensorManager(
         if (!hasSmooth) {
             smoothAzSin = s
             smoothAzCos = c
-            smoothAlt = altDeg
+            smoothAlt = outAltRaw
             smoothRoll = rollDeg
             hasSmooth = true
         } else {
             val k = if (compassMode == "GYRO") 0.36 else 0.26
             smoothAzSin += k * (s - smoothAzSin)
             smoothAzCos += k * (c - smoothAzCos)
-            smoothAlt += k * (altDeg - smoothAlt)
+            smoothAlt += k * (outAltRaw - smoothAlt)
             smoothRoll += k * (rollDeg - smoothRoll)
         }
 
