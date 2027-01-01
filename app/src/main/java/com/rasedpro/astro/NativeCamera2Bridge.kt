@@ -49,7 +49,7 @@ class NativeCamera2Bridge(
             put("sdkInt", Build.VERSION.SDK_INT)
             put("totalRamGb", "%.2f".format(mi.totalMem / (1024.0 * 1024.0 * 1024.0)))
             put("availRamGb", "%.2f".format(mi.availMem / (1024.0 * 1024.0 * 1024.0)))
-            put("appVersion", "14.0.0")
+            put("appVersion", "15.0.0")
             put("saveFolder", "Pictures/RasedProV5")
             put("logsFolder", "Downloads/RasedProV5/Logs")
             put("declinationDeg", sensorManager.getDeclinationDeg())
@@ -224,9 +224,6 @@ class NativeCamera2Bridge(
             edgeMode = o.optString("edgeMode", "OFF"),
             oisOff = o.optBoolean("oisOff", true),
             zoom = o.optDouble("zoom", 1.0).toFloat(),
-            rGain = o.optDouble("rGain", 1.0).toFloat(),
-            gGain = o.optDouble("gGain", 1.0).toFloat(),
-            bGain = o.optDouble("bGain", 1.0).toFloat(),
             rawBypass = o.optBoolean("rawBypass", false),
             frameType = o.optString("frameType", "LIGHT")
         )
@@ -250,7 +247,6 @@ class NativeCamera2Bridge(
                 filename = o.optString("filename", "LIGHT_${System.currentTimeMillis()}.dng"),
                 frameType = o.optString("frameType", "LIGHT"),
                 overrideParams = p,
-                virtualBurstCount = o.optInt("virtualBurstCount", 1),
                 az = o.optDouble("az", 0.0),
                 alt = o.optDouble("alt", 0.0),
                 roll = o.optDouble("roll", 0.0),
@@ -446,7 +442,7 @@ class NativeCamera2Bridge(
                     connectTimeout = 15000
                     readTimeout = 15000
                     setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "RasedProV8/8.0 Android")
+                    setRequestProperty("User-Agent", "RasedProV15/15.0 Android")
                 }
                 try {
                     val code = conn.responseCode
